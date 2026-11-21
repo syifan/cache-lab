@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An interactive computer architecture lab on cache locality and matrix traversal.">
+  <title>Cache Lab · Matrix traversal</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./lab.js" defer></script>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">COMPUTER ORGANIZATION LAB</div>
+    <h1>Same matrix.<br><em>Different memory traffic.</em></h1>
+    <p>Both loops add up the same numbers. Predict what happens when they visit those numbers in a different order.</p>
+    <a href="#experiment">Jump to the experiment ↓</a>
+  </div>
+</header>
+<main class="wrap">
+  <section class="intro" aria-labelledby="cache-title">
+    <div>
+      <h2 id="cache-title">How a cache works</h2>
+      <p>A cache keeps small chunks of recently used memory close to the CPU. On a <strong>hit</strong>, the requested chunk is already there. On a <strong>miss</strong>, the cache fetches an entire <strong>cache line</strong>. A 64-byte line can hold sixteen adjacent 4-byte integers.</p>
+    </div>
+    <div>
+      <h2>Where a line can go</h2>
+      <p>Each line maps to one <strong>set</strong>. Associativity is the number of lines a set can hold. When a set fills up, this model evicts the line used least recently. Unused slots in other sets cannot help.</p>
+    </div>
+  </section>
+
+  <section id="experiment">
+    <h2>Matrix traversal</h2>
+    <p>Each row is contiguous in memory. In both snippets, <code>n</code> is the logical width and <code>ld</code> is the number of elements from one row start to the next. Padding increases <code>ld</code> without changing which logical elements the loops visit.</p>
+    <div class="two">
+      <article class="code"><h3>Row first</h3><pre><code>uint64_t sum = 0;
+for (int r = 0; r &lt; n; r++)
+  for (int c = 0; c &lt; n; c++)
+    sum += a[r * ld + c];</code></pre></article>
+      <article class="code"><h3>Column first</h3><pre><code>uint64_t sum = 0;
+for (int c = 0; c &lt; n; c++)
+  for (int r = 0; r &lt; n; r++)
+    sum += a[r * ld + c];</code></pre></article>
+    </div>
+    <div class="experiment">
+      <form id="settings">
+        <h3>Set up the experiment</h3>
+        <div class="fields">
+          <label>Matrix side <select name="size"><option>16</option><option>32</option><option>64</option><option>128</option><option selected>256</option><option>512</option></select></label>
+          <label>Row padding <select name="padding"><option>0</option><option>4</option><option selected>16</option><option>32</option></select></label>
+          <label>Cache capacity <select name="capacity"><option value="4">4 KiB</option><option value="8">8 KiB</option><option value="16">16 KiB</option><option value="32" selected>32 KiB</option><option value="64">64 KiB</option></select></label>
+          <label>Line size <select name="line"><option value="32">32 B</option><option value="64" selected>64 B</option><option value="128">128 B</option></select></label>
+          <label>Associativity <select name="ways"><option value="1">1 way</option><option value="2">2 ways</option><option value="4">4 ways</option><option value="8" selected>8 ways</option></select></label>
+        </div>
+        <p class="geometry" id="geometry"></p>
+        <label class="prediction">Which traversal do you predict will miss more, and why?
+          <textarea rows="2" placeholder="Write a short prediction before you run."></textarea>
+        </label>
+        <button class="primary" type="submit">Run comparison →</button>
+      </form>
+      <div class="results" id="results" hidden>
+        <h3>Measured in the model</h3>
+        <p id="run-summary" role="status"></p>
+        <div id="metrics" class="metrics"></div>
+        <p class="geometry">Each run starts with a cold cache and counts one load per element. The model has one cache level with least-recently-used replacement. It reports cache events and leaves out prefetching and CPU timing.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="inspector" aria-labelledby="walk-title">
+    <h2 id="walk-title">Follow the loads</h2>
+    <p>Step through a cold run to see the address, cache set, and hit or miss for each access. The diagram shows the first 16 × 16 elements of the matrix. The trace also describes accesses outside that window.</p>
+    <div class="walk">
+      <div id="matrix" class="matrix" aria-hidden="true"></div>
+      <div class="steps">
+        <label>Trace <select id="trace"><option value="row">Row first</option><option value="column">Column first</option><option value="padded">Column first + padding</option></select></label>
+        <div class="step-buttons"><button type="button" id="reset">Reset trace</button><button type="button" id="next">Next load →</button></div>
+        <div id="load" class="load" role="status"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="prompts" aria-labelledby="submit-title">
+    <h2 id="submit-title">What to submit</h2>
+    <ol>
+      <li>Record your prediction before running the default configuration. Report the cache misses for all three cases and explain how contiguous access affects reuse of a cache line.</li>
+      <li>Change one setting and find a configuration where the gap between row-first and column-first misses gets smaller. Record both configurations and explain your result. Use the trace to support your explanation.</li>
+      <li>Explain how two loops with the same computation can have different behavior in a particular cache organization. Name one reason your computer’s runtime might differ from what the miss counts suggest.</li>
+    </ol>
+  </section>
+</main>
+</body>
+</html>
