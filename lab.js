@@ -138,7 +138,7 @@ function setupShorts() {
       list.querySelector("[aria-current]").removeAttribute("aria-current");
       link.setAttribute("aria-current", "true");
       frame.title = link.querySelector(".short-title").textContent;
-      frame.src = `https://www.youtube-nocookie.com/embed/${link.dataset.video}?autoplay=1`;
+      frame.src = `https://www.youtube-nocookie.com/embed/${link.dataset.video}?autoplay=1&controls=0&playsinline=1`;
       youtube.href = link.href;
     }
 
