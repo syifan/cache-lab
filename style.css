@@ -68,3 +68,31 @@ button:disabled { opacity: .55; cursor: default; }
   .matrix { width: min(100%, 300px); }
 }
 .metric h4 { margin: 0 0 5px; font-size: .92rem; }
+
+.shorts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style-position: inside;
+}
+.shorts li { width: 100%; max-width: 270px; justify-self: center; }
+.shorts h3 { display: inline; }
+.shorts iframe {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 9 / 16;
+  margin: 8px 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--forest);
+}
+.shorts a { color: var(--forest); font-size: .88rem; text-underline-offset: 3px; }
+@media (max-width: 760px) {
+  .shorts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 530px) {
+  .shorts { grid-template-columns: minmax(0, 1fr); }
+}
