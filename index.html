@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="An interactive computer architecture lab on cache locality and matrix traversal.">
   <title>Cache Lab · Matrix traversal</title>
-  <link rel="stylesheet" href="./style.css">
-  <script src="./lab.js" defer></script>
+  <link rel="stylesheet" href="./style.css?v=2">
+  <script src="./lab.js?v=2" defer></script>
 </head>
 <body>
 <header class="hero">
@@ -21,38 +21,45 @@
   <section id="watch" aria-labelledby="watch-title">
     <h2 id="watch-title">Step 1 · Watch the cache shorts</h2>
     <p>Watch all six short videos before starting the experiment. As you watch, think about why a cache fetches an entire line and how it decides where that line goes. You’ll use both ideas to explain what happens when two loops visit the same matrix in different orders.</p>
-    <ol class="shorts">
-      <li>
-        <h3>Slow memory, how bad is it?</h3>
-        <iframe src="https://www.youtube-nocookie.com/embed/2xRr5H43TKg" title="Slow memory, how bad is it?" width="240" height="427" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
-        <a href="https://www.youtube.com/shorts/2xRr5H43TKg" aria-label="Watch Slow memory, how bad is it? on YouTube">Watch on YouTube</a>
-      </li>
-      <li>
-        <h3>Why computers need cache</h3>
-        <iframe src="https://www.youtube-nocookie.com/embed/gfGwLxhLJkw" title="Why computers need cache" width="240" height="427" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
-        <a href="https://www.youtube.com/shorts/gfGwLxhLJkw" aria-label="Watch Why computers need cache on YouTube">Watch on YouTube</a>
-      </li>
-      <li>
-        <h3>How a cache knows what data to store</h3>
-        <iframe src="https://www.youtube-nocookie.com/embed/hM-8p06JeUM" title="How a cache knows what data to store" width="240" height="427" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
-        <a href="https://www.youtube.com/shorts/hM-8p06JeUM" aria-label="Watch How a cache knows what data to store on YouTube">Watch on YouTube</a>
-      </li>
-      <li>
-        <h3>What is a cache line</h3>
-        <iframe src="https://www.youtube-nocookie.com/embed/Ronjrj7U-oU" title="What is a cache line" width="240" height="427" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
-        <a href="https://www.youtube.com/shorts/Ronjrj7U-oU" aria-label="Watch What is a cache line on YouTube">Watch on YouTube</a>
-      </li>
-      <li>
-        <h3>What is set-associative cache</h3>
-        <iframe src="https://www.youtube-nocookie.com/embed/4sF7EEyRUFo" title="What is set-associative cache" width="240" height="427" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
-        <a href="https://www.youtube.com/shorts/4sF7EEyRUFo" aria-label="Watch What is set-associative cache on YouTube">Watch on YouTube</a>
-      </li>
-      <li>
-        <h3>How does a cache find your data? Tag, index, offset</h3>
-        <iframe src="https://www.youtube-nocookie.com/embed/DOMaGMpXPnI" title="How does a cache find your data? Tag, index, offset" width="240" height="427" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
-        <a href="https://www.youtube.com/shorts/DOMaGMpXPnI" aria-label="Watch How does a cache find your data? Tag, index, offset on YouTube">Watch on YouTube</a>
-      </li>
-    </ol>
+    <div class="watch-layout">
+      <figure class="short-player" id="short-player">
+        <iframe src="https://www.youtube-nocookie.com/embed/2xRr5H43TKg" title="Slow memory, how bad is it?" width="240" height="427" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"></iframe>
+        <figcaption><a id="short-youtube" href="https://www.youtube.com/shorts/2xRr5H43TKg">Watch on YouTube ↗</a></figcaption>
+      </figure>
+      <ol class="shorts" aria-label="Cache videos in order">
+        <li><a href="https://www.youtube.com/shorts/2xRr5H43TKg" data-video="2xRr5H43TKg" aria-current="true">
+          <span class="short-number">1</span>
+          <img src="https://i.ytimg.com/vi/2xRr5H43TKg/mqdefault.jpg" alt="" width="64" height="48" loading="lazy">
+          <span class="short-title">Slow memory, how bad is it?</span>
+        </a></li>
+        <li><a href="https://www.youtube.com/shorts/gfGwLxhLJkw" data-video="gfGwLxhLJkw">
+          <span class="short-number">2</span>
+          <img src="https://i.ytimg.com/vi/gfGwLxhLJkw/mqdefault.jpg" alt="" width="64" height="48" loading="lazy">
+          <span class="short-title">Why computers need cache</span>
+        </a></li>
+        <li><a href="https://www.youtube.com/shorts/hM-8p06JeUM" data-video="hM-8p06JeUM">
+          <span class="short-number">3</span>
+          <img src="https://i.ytimg.com/vi/hM-8p06JeUM/mqdefault.jpg" alt="" width="64" height="48" loading="lazy">
+          <span class="short-title">How a cache knows what data to store</span>
+        </a></li>
+        <li><a href="https://www.youtube.com/shorts/Ronjrj7U-oU" data-video="Ronjrj7U-oU">
+          <span class="short-number">4</span>
+          <img src="https://i.ytimg.com/vi/Ronjrj7U-oU/mqdefault.jpg" alt="" width="64" height="48" loading="lazy">
+          <span class="short-title">What is a cache line</span>
+        </a></li>
+        <li><a href="https://www.youtube.com/shorts/4sF7EEyRUFo" data-video="4sF7EEyRUFo">
+          <span class="short-number">5</span>
+          <img src="https://i.ytimg.com/vi/4sF7EEyRUFo/mqdefault.jpg" alt="" width="64" height="48" loading="lazy">
+          <span class="short-title">What is set-associative cache</span>
+        </a></li>
+        <li><a href="https://www.youtube.com/shorts/DOMaGMpXPnI" data-video="DOMaGMpXPnI">
+          <span class="short-number">6</span>
+          <img src="https://i.ytimg.com/vi/DOMaGMpXPnI/mqdefault.jpg" alt="" width="64" height="48" loading="lazy">
+          <span class="short-title">How does a cache find your data? Tag, index, offset</span>
+        </a></li>
+      </ol>
+    </div>
+    <a class="watch-next" href="#cache-title">Continue to the cache overview ↓</a>
   </section>
 
   <section class="intro" aria-labelledby="cache-title">

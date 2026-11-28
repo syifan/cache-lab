@@ -123,4 +123,33 @@ function setup() {
   updateSettings();
 }
 
-if (typeof document !== "undefined") setup();
+function setupShorts() {
+  const list = document.querySelector(".shorts");
+  const player = document.getElementById("short-player");
+  const frame = player.querySelector("iframe");
+  const youtube = document.getElementById("short-youtube");
+
+  list.addEventListener("click", (event) => {
+    const link = event.target.closest("a[data-video]");
+    if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+    event.preventDefault();
+    if (!link.hasAttribute("aria-current")) {
+      list.querySelector("[aria-current]").removeAttribute("aria-current");
+      link.setAttribute("aria-current", "true");
+      frame.title = link.querySelector(".short-title").textContent;
+      frame.src = `https://www.youtube-nocookie.com/embed/${link.dataset.video}?autoplay=1`;
+      youtube.href = link.href;
+    }
+
+    const bounds = frame.getBoundingClientRect();
+    if (bounds.top < 0 || bounds.bottom > window.innerHeight) {
+      player.scrollIntoView({ block: "start" });
+    }
+  });
+}
+
+if (typeof document !== "undefined") {
+  setup();
+  setupShorts();
+}
