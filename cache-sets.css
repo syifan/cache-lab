@@ -10,14 +10,28 @@
   align-items: center;
   gap: 8px 14px;
   flex-wrap: wrap;
-  margin-block: 10px 15px;
+  margin-block: 10px 8px;
   padding: 9px 12px;
   border-radius: 8px;
   background: #eaf1e6;
 }
 .set-example-address code { font-size: 1.35rem; font-weight: 700; }
 .set-example-address span { color: var(--muted); font-size: .82rem; }
-.set-example-address mark { border-radius: 3px; background: #ffe1a6; color: var(--ink); }
+.set-example-address mark, .set-unmapped-binary mark { border-radius: 3px; background: #ffe1a6; color: var(--ink); }
+.set-unmapped-binary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin-bottom: 12px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f5f6f0;
+  color: var(--muted);
+  font-size: .82rem;
+}
+.set-unmapped-binary code { color: var(--ink); font-weight: 650; }
 .set-worked-example ol { display: grid; gap: 10px; margin: 0; padding-inline-start: 21px; }
 .set-practice-form .locality-question + .locality-question { margin-top: 16px; }
 .set-practice-form .locality-question legend { margin-bottom: 7px; font-size: 1rem; }
@@ -59,14 +73,17 @@
 .set-current-load:empty { display: none; }
 .set-address-fields {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  margin-block: 11px 10px;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 5px;
+  margin-block: 8px 12px;
 }
-.set-address-fields > div { padding: 8px; border-radius: 8px; background: #f0f3ed; }
-.set-address-fields > div:nth-child(2) { background: #e1eee0; }
+.set-address-fields > div { padding: 7px clamp(4px, 1.5vw, 10px); border: 1px solid; border-radius: 8px; }
+.set-address-fields [data-address-field="tag"] { border-color: #acc7d7; background: #e4eff6; }
+.set-address-fields [data-address-field="index"] { border-color: #a2bd9b; background: #e5f1df; }
+.set-address-fields [data-address-field="offset"] { border-color: #d9bd91; background: #fff1d8; }
 .set-address-fields dt { font-size: .82rem; font-weight: 650; }
-.set-address-fields dd { margin: 2px 0; font: 700 1rem ui-monospace, monospace; }
+.set-address-fields dd { margin: 2px 0 0; }
+.set-address-fields code { display: block; font: 700 clamp(.75rem, 3vw, 1rem) ui-monospace, monospace; }
 .set-address-fields small { display: block; color: var(--muted); font-size: .71rem; }
 .set-status {
   padding: 9px 11px;
@@ -108,4 +125,9 @@
   .set-options { grid-template-columns: repeat(2, minmax(31px, 1fr)); }
   .set-options[data-options="result"] { grid-template-columns: repeat(3, minmax(33px, 1fr)); }
   .set-options span { padding-inline: 3px; font-size: .77rem; }
+}
+@media (max-width: 380px) {
+  .set-address-fields { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.06fr) minmax(0, 1.14fr); }
+  .set-address-fields > div { padding-inline: 4px; }
+  .set-address-fields dt { font-size: .72rem; }
 }

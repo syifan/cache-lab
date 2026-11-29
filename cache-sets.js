@@ -25,6 +25,31 @@ function decodeAddress(address) {
   };
 }
 
+function binaryAddress(address) {
+  return address.toString(2).padStart(16, "0");
+}
+
+function renderAddressFields(address, showValues = false) {
+  const mapping = address === undefined ? null : decodeAddress(address);
+  const binary = mapping ? binaryAddress(address) : "";
+  const fields = [
+    { field: "tag", label: "Tag", bits: binary.slice(0, -5), range: "Bits 15–5", role: "Identifies the line", value: mapping && hex(mapping.tag) },
+    { field: "index", label: "Set index", bits: binary.at(-5), range: "Bit 4", role: "Chooses the set", value: mapping && `Set ${mapping.set}` },
+    { field: "offset", label: "Byte offset", bits: binary.slice(-4), range: "Bits 3–0", role: "Chooses the byte", value: mapping && `${mapping.offset} B` },
+  ];
+  return `<dl class="set-address-fields" aria-label="Binary address fields">
+    ${fields.map(({ field, label, bits, range, role, value }) => `
+      <div data-address-field="${field}">
+        <dt>${label}</dt>
+        <dd>
+          <code>${bits || "—"}</code>
+          <small>${range}</small>
+          <small>${showValues ? (value ?? "—") : role}</small>
+        </dd>
+      </div>`).join("")}
+  </dl>`;
+}
+
 function simulateSetTrace(loads) {
   const cache = Array.from({ length: setCount }, () => Array(waysPerSet).fill(null));
   return loads.map((load) => {
@@ -88,11 +113,17 @@ function setupMappingPractice(completed, onContinue) {
   const setOptions = document.getElementById("practice-set-options");
   const lineFeedback = document.getElementById("practice-line-feedback");
   const setFeedback = document.getElementById("practice-set-feedback");
+  const worked = document.getElementById("worked-binary");
+  const binary = document.getElementById("practice-binary");
   const next = document.getElementById("next-predict");
   const address = Number(document.getElementById("practice-address").textContent);
   const mapping = decodeAddress(address);
   const line = hex(mapping.start / lineBytes);
   const parity = mapping.set === 0 ? "even" : "odd";
+  const binaryNibbles = binaryAddress(address).match(/.{4}/g);
+  const binaryPrefix = binaryNibbles.slice(0, -1).join(" ");
+  const binaryOffset = binaryNibbles.at(-1);
+  worked.innerHTML = renderAddressFields(Number(document.getElementById("worked-address").textContent));
 
   function update() {
     const lineCorrect = lineChoice.value === line;
@@ -100,18 +131,22 @@ function setupMappingPractice(completed, onContinue) {
     setOptions.hidden = !lineCorrect;
     setOptions.disabled = !lineCorrect;
     next.disabled = !lineCorrect || !setCorrect;
+    const offset = lineCorrect ? `<mark>${binaryOffset}</mark>` : binaryOffset;
+    binary.innerHTML = lineCorrect && setCorrect
+      ? renderAddressFields(address)
+      : `<div class="set-unmapped-binary"><span>Binary</span><code>${binaryPrefix} ${offset}</code></div>`;
     lineFeedback.textContent = "";
     if (lineChoice.value) {
       lineFeedback.dataset.correct = lineCorrect;
       lineFeedback.textContent = lineCorrect
-        ? `Yes. ${line} identifies the line. Now check its last digit.`
+        ? `Yes. ${line} identifies the line. Now look at the bit just to the left of the highlighted offset.`
         : `The final digit ${hex(mapping.offset).slice(2)} is the byte offset. Drop it and try again.`;
     }
     setFeedback.textContent = "";
     if (setChoice.value) {
       setFeedback.dataset.correct = setCorrect;
       setFeedback.textContent = setCorrect
-        ? `${line} is ${parity}, so it maps to Set ${mapping.set}.`
+        ? `Bit 4 is ${mapping.set}. This line maps to Set ${mapping.set}.`
         : `The line number ends in ${line.at(-1)}, which is ${parity}. Which set takes ${parity} line numbers?`;
     }
   }
@@ -218,9 +253,7 @@ function setupSetLesson() {
     const finished = position === steps.length;
     byId("set-progress").textContent = `${position} of ${steps.length} loads`;
     byId("set-current-load").textContent = latest ? `Load ${latest.number} · a[${latest.index}] at ${hex(latest.address)}` : "";
-    byId("set-tag").textContent = latest ? hex(latest.tag) : "—";
-    byId("set-index").textContent = latest?.set ?? "—";
-    byId("set-offset").textContent = latest?.offset ?? "—";
+    byId("set-current-binary").innerHTML = renderAddressFields(latest?.address, true);
     byId("set-status").textContent = latest ? accessExplanation(latest) : "L1 is empty. Choose Next load to begin.";
     byId("set-cache").innerHTML = renderCache(latest?.contents ?? emptyCache, latest);
     byId("set-recorded").innerHTML = completed.map((step, index) => {
