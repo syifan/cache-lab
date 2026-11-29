@@ -7,9 +7,9 @@
   <title>Cache Lab · Find the cache conflict</title>
   <link rel="stylesheet" href="./style.css?v=2">
   <link rel="stylesheet" href="./accesses.css?v=15">
-  <link rel="stylesheet" href="./cache-sets.css?v=5">
+  <link rel="stylesheet" href="./cache-sets.css?v=6">
   <script src="./lesson-steps.js?v=4" defer></script>
-  <script src="./cache-sets.js?v=6" defer></script>
+  <script src="./cache-sets.js?v=7" defer></script>
 </head>
 <body class="lesson-page" id="top">
 <header class="hero lesson-hero">
@@ -87,9 +87,10 @@
           <li><strong>Find the line number.</strong> Addresses <code>0x1030</code> through <code>0x103F</code> share one line. The last hex digit is the byte offset. Drop the <code>4</code> to get line number <code>0x103</code>.</li>
           <li><strong>Choose the set.</strong> The last bit of the line number is bit&nbsp;4 of the address. Here it is <code>1</code>, so the line goes to <strong>Set&nbsp;1</strong>. An even line number has <code>0</code> there and goes to <strong>Set&nbsp;0</strong>.</li>
         </ol>
+        <button id="start-try-it" class="primary lesson-next" type="button" aria-controls="set-practice" aria-expanded="false">Now, let’s try it</button>
       </article>
-      <form id="set-practice" class="locality-card set-practice-form">
-        <h3>Try it</h3>
+      <form id="set-practice" class="locality-card set-practice-form" aria-labelledby="try-it-title" hidden>
+        <h3 id="try-it-title" tabindex="-1">Try it</h3>
         <div class="set-example-address"><code id="practice-address">0x106C</code><span>Byte address</span></div>
         <div id="practice-bit-step">
           <h4 id="practice-bit-title" tabindex="-1"></h4>

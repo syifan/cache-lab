@@ -56,6 +56,7 @@
 [data-address-field="index"] { --bit-fill: #e5f1df; --bit-edge: #6f9869; --bit-ink: #365d37; }
 [data-address-field="offset"] { --bit-fill: #fff1d8; --bit-edge: #b48a4c; --bit-ink: #79551e; }
 .set-worked-example ol { display: grid; gap: 10px; margin: 0; padding-inline-start: 21px; }
+.set-practice-form { scroll-margin-top: calc(var(--lesson-navigation-height, 0px) + 12px); }
 #practice-bit-title { margin: 10px 0 4px; font-size: 1rem; }
 .set-practice-instructions { color: var(--muted); font-size: .9rem; }
 .set-bit-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 9px; }

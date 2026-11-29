@@ -116,6 +116,7 @@ function accessExplanation(step) {
 function setupMappingPractice(progress, saveProgress, onContinue) {
   const byId = (id) => document.getElementById(id);
   const practice = byId("set-practice");
+  const start = byId("start-try-it");
   const picker = byId("practice-bit-picker");
   const bitStep = byId("practice-bit-step");
   const bitTitle = byId("practice-bit-title");
@@ -158,6 +159,12 @@ function setupMappingPractice(progress, saveProgress, onContinue) {
   ];
   const selectedBits = new Set();
 
+  start.addEventListener("click", () => {
+    practice.hidden = false;
+    start.setAttribute("aria-expanded", "true");
+    practice.scrollIntoView({ block: "start" });
+    byId("try-it-title").focus({ preventScroll: true });
+  });
   byId("worked-binary").innerHTML = renderAddressFields(Number(byId("worked-address").textContent));
   binary.innerHTML = renderAddressFields(address);
   picker.innerHTML = binaryAddress(address).match(/.{4}/g).map((nibble, group) =>
