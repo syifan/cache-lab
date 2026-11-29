@@ -134,7 +134,7 @@ function setupMappingPractice(progress, saveProgress, onContinue) {
     {
       field: "offset",
       title: "Select the byte offset bits",
-      prompt: "Choose the two ends of the field that selects a byte within a 16 B line.",
+      prompt: "Select each bit that chooses a byte within a 16 B line. Select a bit again to deselect it.",
       high: 3,
       low: 0,
       hint: "A 16 B line needs four offset bits. Look for the four least significant bits.",
@@ -150,13 +150,13 @@ function setupMappingPractice(progress, saveProgress, onContinue) {
     {
       field: "tag",
       title: "Select the tag bits",
-      prompt: "Choose the two ends of the field that identifies the line inside the selected set.",
+      prompt: "Select each bit that identifies the line inside the selected set.",
       high: 15,
       low: 5,
       hint: "The tag contains all the bits above the set index.",
     },
   ];
-  let selection = [];
+  const selectedBits = new Set();
 
   byId("worked-binary").innerHTML = renderAddressFields(Number(byId("worked-address").textContent));
   binary.innerHTML = renderAddressFields(address);
@@ -181,27 +181,24 @@ function setupMappingPractice(progress, saveProgress, onContinue) {
 
     bitTitle.textContent = `${progress + 1}. ${stage.title}`;
     bitPrompt.textContent = stage.prompt;
-    const picked = selection.length && [Math.max(...selection), Math.min(...selection)];
-    check.disabled = selection.length !== (stage.high === stage.low ? 1 : 2);
+    check.disabled = selectedBits.size === 0;
     for (const button of buttons) {
       const bit = Number(button.dataset.bit);
       const mappedField = stages.slice(0, progress).find(({ high, low }) => low <= bit && bit <= high);
       button.disabled = Boolean(mappedField);
       if (mappedField) button.dataset.addressField = mappedField.field;
-      button.setAttribute("aria-pressed", Boolean(picked && picked[1] <= bit && bit <= picked[0]));
+      button.setAttribute("aria-pressed", selectedBits.has(bit));
     }
   }
 
   picker.addEventListener("click", (event) => {
     const button = event.target.closest("[data-bit]");
-    const stage = stages[progress];
-    if (!button || button.disabled || !stage) return;
+    if (!button || button.disabled || !stages[progress]) return;
     const bit = Number(button.dataset.bit);
-    selection = stage.high !== stage.low && selection.length === 1 ? [selection[0], bit] : [bit];
+    if (!selectedBits.delete(bit)) selectedBits.add(bit);
     delete bitFeedback.dataset.correct;
-    bitFeedback.textContent = stage.high !== stage.low && selection.length === 1
-      ? `Bit ${bit} selected. Choose the other end of the field.`
-      : "";
+    const count = selectedBits.size;
+    bitFeedback.textContent = `${count} ${count === 1 ? "bit" : "bits"} selected.`;
     renderStep();
   });
 
@@ -217,13 +214,14 @@ function setupMappingPractice(progress, saveProgress, onContinue) {
   check.addEventListener("click", () => {
     const stage = stages[progress];
     if (!stage || check.disabled) return;
-    if (Math.max(...selection) !== stage.high || Math.min(...selection) !== stage.low) {
+    const expectedCount = stage.high - stage.low + 1;
+    if (selectedBits.size !== expectedCount || [...selectedBits].some((bit) => bit < stage.low || bit > stage.high)) {
       bitFeedback.dataset.correct = "false";
       bitFeedback.textContent = stage.hint;
       return;
     }
     progress++;
-    selection = [];
+    selectedBits.clear();
     bitFeedback.textContent = "";
     delete bitFeedback.dataset.correct;
     saveProgress(progress);
