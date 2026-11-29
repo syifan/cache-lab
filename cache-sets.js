@@ -29,8 +29,14 @@ function binaryAddress(address) {
   return address.toString(2).padStart(16, "0");
 }
 
-function outlineBits(field, digits, label, range) {
-  return `<span class="set-bit-group" data-address-field="${field}" data-label="${label}" data-range="${range}">${digits}</span>`;
+function binaryGroups(address) {
+  const [first, second, third, fourth] = binaryAddress(address).match(/.{4}/g);
+  return [`${first} ${second} ${third.slice(0, 3)}`, third.at(-1), fourth];
+}
+
+function outlineBits(digits, field, label, range) {
+  const annotation = label ? ` data-address-field="${field}" data-label="${label}" data-range="${range}"` : "";
+  return `<span class="set-bit-group"${annotation}>${digits}</span>`;
 }
 
 function renderBinaryDiagram(digits, label, caption = "") {
@@ -46,15 +52,20 @@ function renderBinaryDiagram(digits, label, caption = "") {
 function renderAddressFields(address, showValues = false) {
   if (address === undefined) return "";
   const mapping = decodeAddress(address);
-  const [first, second, third, fourth] = binaryAddress(address).match(/.{4}/g);
-  const tag = `${first} ${second} ${third.slice(0, 3)}`;
-  const index = third.at(-1);
-  const digits = outlineBits("tag", tag, "Tag", "15–5")
-    + outlineBits("index", index, "Set", "4")
-    + " " + outlineBits("offset", fourth, "Offset", "3–0");
-  const label = `Binary ${first} ${second} ${third} ${fourth}. Tag bits 15 through 5 identify the line. Set index bit 4 is ${index}. Byte offset bits 3 through 0 are ${fourth}.`;
+  const [tag, index, offset] = binaryGroups(address);
+  const digits = outlineBits(tag, "tag", "Tag", "15–5")
+    + outlineBits(index, "index", "Set", "4")
+    + " " + outlineBits(offset, "offset", "Offset", "3–0");
+  const label = `Binary ${tag}${index} ${offset}. Tag bits 15 through 5 identify the line. Set index bit 4 is ${index}. Byte offset bits 3 through 0 are ${offset}.`;
   const caption = showValues ? `Tag ${hex(mapping.tag)} · Set ${mapping.set} · Offset ${mapping.offset} B` : "";
   return renderBinaryDiagram(digits, label, caption);
+}
+
+function renderPredictionAddress(address) {
+  const [first, second, third] = binaryGroups(address);
+  const digits = outlineBits(first) + outlineBits(second) + " " + outlineBits(third);
+  const label = `Binary address. First group ${first}. Second group ${second}. Third group ${third}.`;
+  return `<code class="set-prediction-binary" role="img" aria-label="${label}">${digits}</code>`;
 }
 
 function simulateSetTrace(loads) {
@@ -320,7 +331,7 @@ function setupSetLesson() {
   byId("set-program").textContent = ["int sum = 0;", ...trace.map(({ index }) => `sum += a[${index}];`)].join("\n");
   predictions.innerHTML = trace.map((load, index) => `
     <tr data-row="${index}">
-      <th scope="row">${loadCell(load)}</th>
+      <th scope="row">${loadCell(load)}${renderPredictionAddress(load.address)}</th>
       <td>${rowChoices("set", load.number, setChoices)}</td>
       <td>${rowChoices("result", load.number, resultChoices)}</td>
     </tr>`).join("");
