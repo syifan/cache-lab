@@ -6,7 +6,7 @@
   <meta name="description" content="Predict and step through the L1 cache hits and misses of a short sequential loop.">
   <title>Cache Lab · Follow a cache line</title>
   <link rel="stylesheet" href="./style.css?v=2">
-  <link rel="stylesheet" href="./accesses.css?v=12">
+  <link rel="stylesheet" href="./accesses.css?v=13">
   <link rel="stylesheet" href="./cache-lines.css?v=5">
   <script src="./lesson-steps.js" defer></script>
   <script src="./cache-lines.js?v=4" defer></script>
@@ -22,9 +22,15 @@
 <div class="lesson-navigation">
   <nav class="lesson-sections" aria-label="Lab sections">
     <ol class="wrap">
-      <li><a href="./accesses.html">Section 1</a></li>
-      <li><span aria-current="page">Section 2</span></li>
-      <li><span aria-disabled="true">Section 3</span></li>
+      <li><a class="lesson-section" href="./accesses.html">
+        <span class="lesson-section-label">Section 1</span>
+        <span class="lesson-section-topic">Locality</span>
+      </a></li>
+      <li><div class="lesson-section" aria-current="page">
+        <span class="lesson-section-label">Section 2</span>
+        <span class="lesson-section-topic">Cache lines</span>
+      </div></li>
+      <li><span class="lesson-section" aria-disabled="true"><span class="lesson-section-label">Section 3</span></span></li>
     </ol>
   </nav>
   <nav class="lesson-progress" aria-label="Section 2 steps">
