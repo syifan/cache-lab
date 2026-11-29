@@ -68,26 +68,66 @@ function renderPredictionAddress(address) {
   return `<code class="set-prediction-binary" role="img" aria-label="${label}">${digits}</code>`;
 }
 
+function createEmptySetCache() {
+  return Array.from({ length: setCount }, () => Array(waysPerSet).fill(null));
+}
+
+function planCacheAccess(ways, start) {
+  const hit = ways.findIndex((line) => line?.start === start);
+  if (hit >= 0) return { way: hit, result: "hit", evicted: null };
+  const empty = ways.indexOf(null);
+  if (empty >= 0) return { way: empty, result: "fill", evicted: null };
+  const oldest = ways.reduce((way, line, index) => line.usedAt < ways[way].usedAt ? index : way, 0);
+  return { way: oldest, result: "evict", evicted: ways[oldest] };
+}
+
 function simulateSetTrace(loads) {
-  const cache = Array.from({ length: setCount }, () => Array(waysPerSet).fill(null));
+  const cache = createEmptySetCache();
   return loads.map((load) => {
     const mapping = decodeAddress(load.address);
     const ways = cache[mapping.set];
-    let way = ways.findIndex((line) => line?.tag === mapping.tag);
-    let result = "hit";
-    let evicted = null;
-    if (way < 0) {
-      way = ways.indexOf(null);
-      result = "fill";
-      if (way < 0) {
-        way = ways.reduce((oldest, line, index) => line.usedAt < ways[oldest].usedAt ? index : oldest, 0);
-        evicted = ways[way];
-        result = "evict";
-      }
-    }
+    const { way, result, evicted } = planCacheAccess(ways, mapping.start);
     ways[way] = { start: mapping.start, tag: mapping.tag, usedAt: load.number };
     return { ...load, ...mapping, way, result, evicted, contents: cache.map((slots) => slots.slice()) };
   });
+}
+
+function predictCacheStates(loads, answers) {
+  const cache = createEmptySetCache();
+  let waitingForPreviousLoad = false;
+  return loads.map((load, index) => {
+    if (waitingForPreviousLoad) return null;
+    const answer = answers[index];
+    if (!answer.set || !answer.result) {
+      waitingForPreviousLoad = true;
+      return { message: "Choose a set and result." };
+    }
+    const { start } = decodeAddress(load.address);
+    const set = Number(answer.set);
+    const ways = cache[set];
+    const { way, result } = planCacheAccess(ways, start);
+    if (result !== answer.result) {
+      waitingForPreviousLoad = true;
+      return { message: "Recheck the result for this set.", inconsistent: true };
+    }
+    ways[way] = { start, usedAt: load.number };
+    return { set, way, contents: cache.map((slots) => slots.slice()) };
+  });
+}
+
+function renderCacheSnapshot(snapshot) {
+  if (!snapshot?.contents) {
+    const warning = snapshot?.inconsistent ? ' data-inconsistent="true"' : "";
+    return `<span class="set-snapshot-message"${warning}>${snapshot?.message ?? "—"}</span>`;
+  }
+  return `<div class="set-snapshot-contents">${snapshot.contents.map((ways, set) => `
+    <div class="set-snapshot-set">
+      <span>Set ${set}</span>
+      ${ways.map((line, way) => {
+        const current = set === snapshot.set && way === snapshot.way;
+        return `<code class="set-snapshot-line"${current ? " data-current-line" : ""}>${line ? hex(line.start) : "Empty"}</code>`;
+      }).join("")}
+    </div>`).join("")}</div>`;
 }
 
 function rowChoices(kind, number, options) {
@@ -284,7 +324,7 @@ function setupSetLesson() {
   const note = byId("set-prediction-note");
   const next = byId("set-next");
   const steps = simulateSetTrace(trace);
-  const emptyCache = Array.from({ length: setCount }, () => Array(waysPerSet).fill(null));
+  const emptyCache = createEmptySetCache();
   let draft;
   let canSave = true;
   let position = 0;
@@ -330,11 +370,22 @@ function setupSetLesson() {
   }, () => flow.next("predict"));
   byId("set-program").textContent = ["int sum = 0;", ...trace.map(({ index }) => `sum += a[${index}];`)].join("\n");
   predictions.innerHTML = trace.map((load, index) => `
-    <tr data-row="${index}">
-      <th scope="row">${loadCell(load)}${renderPredictionAddress(load.address)}</th>
-      <td>${rowChoices("set", load.number, setChoices)}</td>
-      <td>${rowChoices("result", load.number, resultChoices)}</td>
+    <tr role="row" data-row="${index}">
+      <th scope="row" role="rowheader">${loadCell(load)}${renderPredictionAddress(load.address)}</th>
+      <td role="cell">${rowChoices("set", load.number, setChoices)}</td>
+      <td role="cell">${rowChoices("result", load.number, resultChoices)}</td>
+      <td role="cell" class="set-snapshot-cell">
+        <strong class="set-snapshot-mobile-label">Predicted cache after load</strong>
+        <div class="set-snapshot"></div>
+      </td>
     </tr>`).join("");
+  const snapshotCells = [...predictions.querySelectorAll(".set-snapshot")];
+
+  function renderPredictionCache() {
+    predictCacheStates(trace, answers).forEach((snapshot, index) => {
+      snapshotCells[index].innerHTML = renderCacheSnapshot(snapshot);
+    });
+  }
 
   function renderPrediction() {
     for (const row of predictions.rows) {
@@ -344,6 +395,7 @@ function setupSetLesson() {
         input.disabled = locked;
       }
     }
+    renderPredictionCache();
     renderNote();
   }
 
@@ -351,6 +403,7 @@ function setupSetLesson() {
     const input = event.target;
     if (locked || !input.matches("input:checked")) return;
     answers[Number(input.closest("tr").dataset.row)][input.dataset.choice] = input.value;
+    renderPredictionCache();
     save();
   });
   byId("next-practice").addEventListener("click", () => flow.next("practice"));

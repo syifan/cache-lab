@@ -7,9 +7,9 @@
   <title>Cache Lab · Find the cache conflict</title>
   <link rel="stylesheet" href="./style.css?v=2">
   <link rel="stylesheet" href="./accesses.css?v=15">
-  <link rel="stylesheet" href="./cache-sets.css?v=8">
+  <link rel="stylesheet" href="./cache-sets.css?v=9">
   <script src="./lesson-steps.js?v=4" defer></script>
-  <script src="./cache-sets.js?v=9" defer></script>
+  <script src="./cache-sets.js?v=10" defer></script>
 </head>
 <body class="lesson-page" id="top">
 <header class="hero lesson-hero">
@@ -132,12 +132,13 @@
         <span>On a miss in a full set, replace the line in that set whose last access was longest ago. This is <strong>least recently used (LRU)</strong>.</span>
       </div>
     </div>
-    <form id="set-prediction" aria-describedby="set-outcome-key">
+    <form id="set-prediction" aria-describedby="set-outcome-key set-cache-key">
       <p id="set-outcome-key"><strong>Hit</strong> means the line is already in its set. On a miss, pick <strong>Fill</strong> if a way is empty or <strong>Evict</strong> if a line has to leave.</p>
+      <p id="set-cache-key" class="geometry">The last column tracks the cache based on your choices. Each address marks the start of a 16 B line.</p>
       <div class="set-table trace-scroll">
-        <table aria-label="Predict the set and outcome for each load">
-          <thead><tr><th scope="col">Load</th><th scope="col">Set</th><th scope="col">Result</th></tr></thead>
-          <tbody id="set-predictions"></tbody>
+        <table class="set-prediction-table" role="table" aria-label="Predict the set and outcome for each load">
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Load</th><th scope="col" role="columnheader">Set</th><th scope="col" role="columnheader">Result</th><th class="set-snapshot-heading" scope="col" role="columnheader">Predicted cache after load</th></tr></thead>
+          <tbody id="set-predictions" role="rowgroup"></tbody>
         </table>
       </div>
       <div class="lesson-actions">
