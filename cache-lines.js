@@ -26,6 +26,13 @@ function loadLabel(index) {
   return `LOAD a[${index}]`;
 }
 
+function outcomeChoices(name, label, selected) {
+  return `<div class="locality-choices line-outcome" role="group" aria-label="${label}">
+    <label><input type="radio" name="${name}" value="hit"${selected === "hit" ? " checked" : ""}><span>Hit</span></label>
+    <label><input type="radio" name="${name}" value="miss"${selected === "miss" ? " checked" : ""}><span>Miss</span></label>
+  </div>`;
+}
+
 function setupLineLesson() {
   const byId = (id) => document.getElementById(id);
   const key = "cache-lab:lines:v1";
@@ -33,8 +40,15 @@ function setupLineLesson() {
   const form = byId("line-prediction");
   const predictions = byId("line-predictions");
   const fetchInput = byId("predicted-fetches");
+  const revisionForm = byId("line-revision");
+  const revisionEditor = byId("line-revision-editor");
+  const revisedResults = byId("line-revised-results");
+  const revisedFetches = byId("revised-fetches");
+  const explanation = byId("line-explanation");
   const next = byId("line-next");
   const play = byId("line-play");
+  const nextRevise = byId("next-revise");
+  const nextExplain = byId("next-explain");
   const steps = simulateL1();
   let draft = {};
   let drag;
@@ -43,6 +57,7 @@ function setupLineLesson() {
 
   function reportStorageUnavailable() {
     byId("line-draft-note").textContent = "Your prediction is kept while this page is open.";
+    byId("line-explanation-note").textContent = "Include your answer in your PDF submission before closing this page.";
   }
 
   try {
@@ -61,6 +76,14 @@ function setupLineLesson() {
   });
   fetchInput.value = draft.fetches ?? "";
   let locked = Boolean(draft.locked) && trace.every((row) => row.index !== null) && fetchInput.checkValidity();
+  const revision = draft.revision ?? {};
+  let revisionChoice = revision.choice === "yes" || revision.choice === "no" ? revision.choice : "";
+  const revisedOutcomes = trace.map((_, row) => {
+    const outcome = revision.outcomes?.[row];
+    return outcome === "hit" || outcome === "miss" ? outcome : null;
+  });
+  revisedFetches.value = revision.fetches ?? (locked ? fetchInput.value : "");
+  explanation.value = draft.explanation ?? "";
 
   function stopPlaying() {
     window.clearInterval(timer);
@@ -70,12 +93,18 @@ function setupLineLesson() {
 
   const flow = setupLessonSteps((step) => {
     if (step === "watch") byId("lesson-video").pause();
-    if (step === "verify") stopPlaying();
+    if (step === "simulation") stopPlaying();
   });
 
   function save() {
     try {
-      localStorage.setItem(key, JSON.stringify({ trace, fetches: fetchInput.value, locked }));
+      localStorage.setItem(key, JSON.stringify({
+        trace,
+        fetches: fetchInput.value,
+        locked,
+        revision: { choice: revisionChoice, outcomes: revisedOutcomes, fetches: revisedFetches.value },
+        explanation: explanation.value,
+      }));
     } catch {
       reportStorageUnavailable();
     }
@@ -88,12 +117,7 @@ function setupLineLesson() {
     <tr data-row="${index}">
       <th scope="row">${index + 1}</th>
       <td><button type="button" class="trace-slot" data-address-slot></button></td>
-      <td>
-        <div class="locality-choices line-outcome" role="group" aria-label="Predicted L1 result for load ${index + 1}">
-          <label><input type="radio" name="line-outcome-${index}" value="hit"><span>Hit</span></label>
-          <label><input type="radio" name="line-outcome-${index}" value="miss"><span>Miss</span></label>
-        </div>
-      </td>
+      <td>${outcomeChoices(`line-outcome-${index}`, `Predicted L1 result for load ${index + 1}`)}</td>
     </tr>`
   ).join("");
 
@@ -199,11 +223,12 @@ function setupLineLesson() {
       return;
     }
     if (!fetchInput.checkValidity()) return;
+    if (!locked) revisedFetches.value = fetchInput.value;
     locked = true;
     drag = undefined;
     renderPrediction();
     save();
-    flow.next("verify");
+    flow.next("simulation");
   });
 
   function renderLine(line, active, state) {
@@ -260,7 +285,49 @@ function setupLineLesson() {
     }
     next.disabled = finished;
     play.disabled = finished;
+    nextRevise.disabled = !finished;
   }
+
+  function renderRevisionChoice() {
+    const editing = revisionChoice === "yes";
+    revisionEditor.hidden = !editing;
+    revisionEditor.disabled = !editing;
+    nextExplain.disabled = !revisionChoice;
+  }
+
+  nextRevise.addEventListener("click", () => {
+    revisedResults.innerHTML = trace.map((row, index) => `
+      <tr data-row="${index}">
+        <th scope="row">${index + 1}</th>
+        <td>${loadLabel(row.index)}<small class="line-compare-address">${hex(addresses[row.index])}</small></td>
+        <td>${row.outcome === "hit" ? "Hit" : "Miss"}</td>
+        <td>${outcomeChoices(`revised-outcome-${index}`, `Revised L1 result for load ${index + 1}`, revisedOutcomes[index] ?? row.outcome)}</td>
+      </tr>`).join("");
+    byId("first-fetches").textContent = `Your first prediction: ${fetchInput.value}.`;
+    for (const choice of revisionForm.elements.namedItem("revise-predictions")) {
+      choice.checked = choice.value === revisionChoice;
+    }
+    renderRevisionChoice();
+    flow.next("revise");
+  });
+
+  revisionForm.addEventListener("change", (event) => {
+    if (event.target.name !== "revise-predictions") return;
+    revisionChoice = event.target.value;
+    renderRevisionChoice();
+    save();
+  });
+  revisedResults.addEventListener("change", (event) => {
+    const row = Number(event.target.closest("tr").dataset.row);
+    revisedOutcomes[row] = event.target.value;
+    save();
+  });
+  revisedFetches.addEventListener("input", save);
+  revisionForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (revisionChoice) flow.next("explain");
+  });
+  explanation.addEventListener("input", save);
 
   function advance() {
     if (position >= steps.length) return;

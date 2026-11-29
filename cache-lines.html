@@ -7,9 +7,9 @@
   <title>Cache Lab · Follow a cache line</title>
   <link rel="stylesheet" href="./style.css?v=2">
   <link rel="stylesheet" href="./accesses.css?v=11">
-  <link rel="stylesheet" href="./cache-lines.css?v=2">
+  <link rel="stylesheet" href="./cache-lines.css?v=3">
   <script src="./lesson-steps.js" defer></script>
-  <script src="./cache-lines.js?v=2" defer></script>
+  <script src="./cache-lines.js?v=3" defer></script>
 </head>
 <body>
 <header class="hero lesson-hero">
@@ -25,7 +25,9 @@
     <ol class="lesson-steps">
       <li><a data-step="watch" href="#watch" aria-current="step">Watch</a></li>
       <li><a data-step="predict">Predict</a></li>
-      <li><a data-step="verify">Verify</a></li>
+      <li><a data-step="simulation">Simulation</a></li>
+      <li><a data-step="revise">Revise</a></li>
+      <li><a data-step="explain">Explain</a></li>
     </ol>
   </div>
 </nav>
@@ -80,15 +82,15 @@ for (int i = 0; i &lt; 8; i++) {
         <input id="predicted-fetches" type="number" inputmode="numeric" min="0" max="8" step="1" required>
       </div>
       <div class="lesson-actions">
-        <button id="next-verify" class="primary" type="submit">Next: Open the simulator ↓</button>
+        <button class="primary" type="submit">Next: Simulation ↓</button>
         <p class="geometry" id="line-draft-note">Your prediction becomes read-only when you continue.</p>
         <p class="geometry" id="line-feedback" role="status" hidden></p>
       </div>
     </form>
   </section>
 
-  <section id="verify" aria-labelledby="verify-title" hidden>
-    <h2 id="verify-title" tabindex="-1">Step through the loads</h2>
+  <section id="simulation" aria-labelledby="simulation-title" hidden>
+    <h2 id="simulation-title" tabindex="-1">Simulation</h2>
     <p>Each step executes one load. Watch which line enters L1 and when the memory fetch counter changes.</p>
 
     <div class="access-workbench lines-workbench">
@@ -124,6 +126,50 @@ for (int i = 0; i &lt; 8; i++) {
         </table>
       </div>
       <p class="lines-result" id="line-result" role="status" hidden></p>
+    </div>
+    <div class="lesson-actions">
+      <button id="next-revise" class="primary" type="button" disabled>Next: Review your predictions ↓</button>
+    </div>
+  </section>
+
+  <section id="revise" aria-labelledby="revise-title" hidden>
+    <h2 id="revise-title" tabindex="-1">Review your predictions</h2>
+    <form id="line-revision" class="locality-card line-response">
+      <fieldset class="locality-question">
+        <legend>Do you want to revise your predictions?</legend>
+        <div class="locality-choices">
+          <label><input type="radio" name="revise-predictions" value="yes"><span>Yes</span></label>
+          <label><input type="radio" name="revise-predictions" value="no"><span>No</span></label>
+        </div>
+      </fieldset>
+      <fieldset id="line-revision-editor" class="locality-question" hidden disabled>
+        <legend>Revised predictions</legend>
+        <p>Update the L1 results and memory fetch count below. You can revisit the simulation using the breadcrumbs.</p>
+        <div class="line-trace trace-scroll">
+          <table aria-label="Revised L1 predictions">
+            <thead><tr><th scope="col">Step</th><th scope="col">Load and address</th><th scope="col">First result</th><th scope="col">Revised result</th></tr></thead>
+            <tbody id="line-revised-results"></tbody>
+          </table>
+        </div>
+        <div class="line-total">
+          <label for="revised-fetches">Revised number of cache lines fetched from memory</label>
+          <input id="revised-fetches" type="number" inputmode="numeric" min="0" max="8" step="1" required>
+          <p class="geometry" id="first-fetches"></p>
+        </div>
+      </fieldset>
+      <div class="lesson-actions">
+        <button id="next-explain" class="primary" type="submit" disabled>Next: Explain ↓</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="explain" aria-labelledby="explain-title" hidden>
+    <h2 id="explain-title" tabindex="-1">Design a new trace</h2>
+    <div class="locality-card line-response line-question">
+      <label class="locality-explain" for="line-explanation">Write a different sequence of eight loads from <code>a</code> that would fetch only one cache line from memory, starting with an empty L1.</label>
+      <p id="line-explanation-hint">Explain how the addresses in your sequence make that possible. Use the same 16-byte cache lines as in the simulation.</p>
+      <textarea id="line-explanation" rows="5" aria-describedby="line-explanation-hint line-explanation-note"></textarea>
+      <p id="line-explanation-note" class="geometry">Your answer is saved in this browser. Include it in your PDF submission.</p>
     </div>
   </section>
 </main>

@@ -72,7 +72,13 @@
 }
 .lines-device-cells [data-requested] { background: var(--forest); color: white; }
 .lines-result { margin-top: 12px; padding: 10px; border-radius: 7px; background: #e5efdf; font-weight: 650; }
+.line-response { max-width: 700px; margin-top: 12px; }
+.line-response > p { margin-block: 8px; }
+.line-response .line-total p { margin-top: 5px; }
+.line-question .locality-explain { font-size: 1rem; }
+.line-question textarea { padding: 10px; border-color: #a9b6aa; border-radius: 8px; }
 @media (max-width: 660px) {
+  .lesson-steps, .lesson-steps li { column-gap: 5px; }
   .line-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .line-flow { grid-template-columns: minmax(0, 1fr); }
   .line-trace th, .line-trace td { padding-inline: 5px; }
