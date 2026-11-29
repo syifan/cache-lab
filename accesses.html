@@ -6,8 +6,8 @@
   <meta name="description" content="Trace a short loop to discover how array accesses relate to locality.">
   <title>Cache Lab · Trace memory accesses</title>
   <link rel="stylesheet" href="./style.css?v=2">
-  <link rel="stylesheet" href="./accesses.css?v=7">
-  <script src="./accesses.js?v=6" defer></script>
+  <link rel="stylesheet" href="./accesses.css?v=8">
+  <script src="./accesses.js?v=7" defer></script>
 </head>
 <body>
 <header class="hero lesson-hero">
@@ -15,12 +15,13 @@
     <p class="eyebrow">CACHE LAB · PAGE 1</p>
     <h1>Trace memory accesses.</h1>
     <p>Which addresses does this loop read and write, and in what order?</p>
-    <nav aria-label="On this page">
-      <a href="#watch">Watch</a>
-      <a href="#predict">Predict</a>
-      <a href="#verify">Verify</a>
-      <a href="#explain">Explain</a>
-    </nav>
+    <ol class="lesson-steps" aria-label="Lesson progress">
+      <li data-step="watch" aria-current="step">Watch</li>
+      <li data-step="predict">Predict</li>
+      <li data-step="verify">Verify</li>
+      <li data-step="revise">Revise</li>
+      <li data-step="explain">Explain</li>
+    </ol>
   </div>
 </header>
 
@@ -51,13 +52,13 @@
             <span class="lesson-video-title">How a cache knows what data to store</span>
           </button></li>
         </ol>
-        <a class="watch-next" href="#predict">Continue to the program ↓</a>
+        <button id="next-predict" class="primary lesson-next" type="button">Next: Predict the trace ↓</button>
       </div>
     </div>
   </section>
 
-  <section id="predict" aria-labelledby="predict-title">
-    <h2 id="predict-title">Build the load/store trace</h2>
+  <section id="predict" aria-labelledby="predict-title" hidden>
+    <h2 id="predict-title" tabindex="-1">Build the load/store trace</h2>
     <p>A <strong>load</strong> reads a value. A <strong>store</strong> writes one. Trace both arrays in order, one load or store per slot.</p>
     <p id="trace-instructions">Drag cards into numbered slots, or tap a card to fill the next empty slot. Place <strong>End of program</strong> right after the last access. Leave the slots after it empty. Drag filled slots to reorder them, or tap a filled slot to clear it.</p>
     <form id="trace-form" aria-describedby="trace-instructions">
@@ -78,15 +79,18 @@
         </div>
         <div id="predicted-trace" class="trace-builder" role="group" aria-label="Predicted load/store trace"></div>
       </div>
-      <button class="primary" type="submit">Open the simulator ↓</button>
-      <p id="trace-feedback" class="geometry" role="status" hidden></p>
+      <div class="lesson-actions" id="prediction-actions">
+        <button id="next-verify" class="primary" type="submit">Next: Open the simulator ↓</button>
+        <p class="geometry">Your first trace becomes read-only when you continue.</p>
+        <p id="trace-feedback" class="geometry" role="status" hidden></p>
+      </div>
+      <p id="prediction-locked" class="geometry" hidden>First prediction saved. You can build a separate revision after the simulation.</p>
     </form>
   </section>
 
-  <section id="verify" aria-labelledby="verify-title">
+  <section id="verify" aria-labelledby="verify-title" hidden>
     <h2 id="verify-title" tabindex="-1">Check your trace</h2>
-    <p id="sim-locked">Place End of program after your predicted accesses to open the simulator.</p>
-    <div id="access-sim" hidden>
+    <div id="access-sim">
       <p>Step through one load or store at a time and compare the recorded trace with your prediction. The simulator shows the source-level array accesses in the order they occur in this exercise.</p>
       <div class="access-workbench">
         <div class="access-controls">
@@ -129,26 +133,36 @@
         </details>
       </div>
 
-      <div class="locality-card trace-revision" id="trace-revision" hidden>
-        <fieldset class="locality-question">
-          <legend>Do you want to change your trace?</legend>
-          <div class="locality-choices">
-            <label><input type="radio" name="revise-trace" value="yes"><span>Yes</span></label>
-            <label><input type="radio" name="revise-trace" value="no"><span>No</span></label>
-          </div>
-        </fieldset>
-        <form id="revised-trace-form" hidden>
-          <p>Build a new trace and mark its end. Your first prediction stays above.</p>
-          <div id="revised-trace" class="trace-builder" role="group" aria-label="Revised load/store trace"></div>
-          <button class="primary" type="submit">Save revised trace</button>
-          <p id="revision-feedback" class="geometry" role="status" hidden></p>
-        </form>
+      <div class="lesson-actions">
+        <button id="next-revise" class="primary" type="button" disabled>Next: Review your prediction ↓</button>
+        <p id="verify-next-note" class="geometry">Run the simulator to the end to continue.</p>
       </div>
     </div>
   </section>
 
-  <section id="explain" aria-labelledby="explain-title">
-    <h2 id="explain-title">Explain the access patterns</h2>
+  <section id="revise" aria-labelledby="revise-title" hidden>
+    <h2 id="revise-title" tabindex="-1">Review your prediction</h2>
+    <form class="locality-card trace-revision" id="revised-trace-form">
+      <fieldset class="locality-question">
+        <legend>Do you want to change your trace?</legend>
+        <div class="locality-choices">
+          <label><input type="radio" name="revise-trace" value="yes"><span>Yes</span></label>
+          <label><input type="radio" name="revise-trace" value="no"><span>No</span></label>
+        </div>
+      </fieldset>
+      <div id="revision-editor" hidden>
+        <p>Build a new trace and mark its end. Your first prediction stays above.</p>
+        <div id="revised-trace" class="trace-builder" role="group" aria-label="Revised load/store trace"></div>
+      </div>
+      <div class="lesson-actions">
+        <button id="next-explain" class="primary" type="submit" disabled>Next: Explain locality ↓</button>
+        <p id="revision-feedback" class="geometry" role="status" hidden></p>
+      </div>
+    </form>
+  </section>
+
+  <section id="explain" aria-labelledby="explain-title" hidden>
+    <h2 id="explain-title" tabindex="-1">Explain the access patterns</h2>
     <div class="locality-grid">
       <div class="locality-card">
         <fieldset class="locality-question" data-locality="spatial">

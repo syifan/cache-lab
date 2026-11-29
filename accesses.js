@@ -32,21 +32,26 @@ function normaliseTrace(saved) {
 }
 
 function buildTraceEditor(editor, trace, onChange) {
-  editor.innerHTML = ["load", "store"].map((kind) => {
+  const operations = ["load", "store"].map((kind) => {
     const buttons = Object.entries(traceCards)
       .filter(([, card]) => card.kind === kind)
       .map(([key, { element, address }]) => `
         <button type="button" class="trace-card" draggable="true" data-operation="${key}" aria-label="Add ${kind} ${element} at ${address}">${element}<small>${address}</small></button>
       `).join("");
     return `<p class="trace-kind">${kind === "load" ? "Load" : "Store"}</p><div class="trace-palette">${buttons}</div>`;
-  }).join("") + `
-    <button type="button" class="trace-card trace-end" draggable="true" data-operation="end">End of program</button>
+  }).join("");
+  editor.innerHTML = `
+    <div class="trace-tools">
+      ${operations}
+      <button type="button" class="trace-card trace-end" draggable="true" data-operation="end">End of program</button>
+    </div>
     <p class="trace-prediction" role="status"></p>
     <div class="trace-slots">${trace.map((_, index) => `<button type="button" class="trace-slot" data-slot="${index}"></button>`).join("")}</div>`;
 
   const slots = [...editor.querySelectorAll(".trace-slot")];
   const status = editor.querySelector(".trace-prediction");
   let drag;
+  let locked = false;
 
   function render() {
     const accesses = trace.filter((card) => card && card !== endCard).length;
@@ -55,8 +60,10 @@ function buildTraceEditor(editor, trace, onChange) {
       const card = traceCards[trace[index]];
       const label = card?.label ?? "Empty";
       slot.innerHTML = `<span>${index + 1}</span>${label}`;
-      slot.setAttribute("aria-label", card ? `Step ${index + 1}: ${label}. Clear slot` : `Step ${index + 1}: empty`);
-      slot.draggable = Boolean(card);
+      const action = card && !locked ? ". Clear slot" : "";
+      slot.setAttribute("aria-label", `Step ${index + 1}: ${label}${action}`);
+      slot.draggable = Boolean(card) && !locked;
+      slot.disabled = locked;
       if (card) slot.dataset.kind = card.kind;
       else delete slot.dataset.kind;
     });
@@ -68,6 +75,7 @@ function buildTraceEditor(editor, trace, onChange) {
   }
 
   editor.addEventListener("click", (event) => {
+    if (locked) return;
     const card = event.target.closest("[data-operation]");
     const slot = event.target.closest("[data-slot]");
     if (card) {
@@ -92,6 +100,7 @@ function buildTraceEditor(editor, trace, onChange) {
   });
 
   editor.addEventListener("dragstart", (event) => {
+    if (locked) return;
     const card = event.target.closest("[data-operation]");
     const slot = event.target.closest("[data-slot]");
     const source = slot ? Number(slot.dataset.slot) : null;
@@ -137,7 +146,17 @@ function buildTraceEditor(editor, trace, onChange) {
   });
 
   render();
-  return slots;
+  return {
+    slots,
+    lock() {
+      if (locked) return;
+      locked = true;
+      drag = undefined;
+      editor.dataset.locked = "";
+      editor.querySelector(".trace-tools").hidden = true;
+      render();
+    },
+  };
 }
 
 function traceProblem(trace) {
@@ -160,33 +179,55 @@ function validateTrace(trace, editor, slots, feedback) {
   return false;
 }
 
-function setupDrafts() {
-  const form = document.getElementById("trace-form");
-  const simulator = document.getElementById("access-sim");
-  const locked = document.getElementById("sim-locked");
-  const explain = document.getElementById("explain");
-  const questions = [...explain.querySelectorAll(".locality-question")];
-  const feedback = document.getElementById("trace-feedback");
-  const revision = document.getElementById("trace-revision");
-  const revisionForm = document.getElementById("revised-trace-form");
-  const revisedEditor = document.getElementById("revised-trace");
-  const revisionFeedback = document.getElementById("revision-feedback");
-  const key = "cache-lab:accesses:v3";
-  const editor = document.getElementById("predicted-trace");
-  let opened = false;
-  let storageAvailable = true;
-  let draft;
+function readLessonDraft(key) {
+  const current = JSON.parse(localStorage.getItem(key));
+  if (current) return current;
 
-  function showSimulator() {
-    simulator.hidden = false;
-    locked.hidden = true;
-    opened = true;
-  }
+  const previous = JSON.parse(localStorage.getItem("cache-lab:accesses:v2"));
+  if (previous) return { trace: previous.traces?.a, explanation: previous.explanation };
+
+  const oldest = JSON.parse(localStorage.getItem("cache-lab:accesses:v1"));
+  if (!Array.isArray(oldest?.answers)) return {};
+  const [text, , explanation] = oldest.answers;
+  const trace = [...String(text ?? "").matchAll(/\b(?:load|store)\s+[ab]\[\d\]/gi)]
+    .map(([card]) => card.toLowerCase().replace(/\s+/, " "));
+  return { trace, explanation };
+}
+
+function setupLesson() {
+  const byId = (id) => document.getElementById(id);
+  const steps = ["watch", "predict", "verify", "revise", "explain"];
+  const badges = [...document.querySelectorAll(".lesson-steps li")];
+  const key = "cache-lab:accesses:v3";
+  const predictionEditor = byId("predicted-trace");
+  const predictionFeedback = byId("trace-feedback");
+  const revisionForm = byId("revised-trace-form");
+  const revisedEditor = byId("revised-trace");
+  const revisionFeedback = byId("revision-feedback");
+  const explain = byId("explain");
+  const questions = [...explain.querySelectorAll(".locality-question")];
+  let draft = {};
 
   function reportStorageUnavailable() {
-    storageAvailable = false;
-    document.getElementById("draft-note").textContent = "Drafts are kept while this page is open.";
+    byId("draft-note").textContent = "Drafts are kept while this page is open.";
   }
+
+  try {
+    draft = readLessonDraft(key);
+  } catch {
+    reportStorageUnavailable();
+  }
+
+  const trace = normaliseTrace(draft.trace);
+  const revisedTrace = normaliseTrace(draft.revision?.trace);
+  let simulationFinished = Boolean(draft.simulationFinished);
+  let reached = steps.indexOf(draft.step);
+  if (reached === -1) reached = draft.opened ? 2 : 0;
+  if (reached >= 2 && traceProblem(trace)) reached = 1;
+  if (reached >= 3 && !simulationFinished) reached = 2;
+  if (reached >= 4 && !draft.revision?.choice) reached = 3;
+
+  const revisionChoice = () => revisionForm.querySelector('input[name="revise-trace"]:checked')?.value ?? "";
 
   function save() {
     try {
@@ -197,105 +238,104 @@ function setupDrafts() {
           explanation: question.querySelector("textarea").value,
         },
       ]));
-      const revised = { choice: revisionChoice(), trace: revisedTrace, saved: revisionSaved };
-      localStorage.setItem(key, JSON.stringify({ trace, responses, explanation: draft?.explanation, opened, simulationFinished, revision: revised }));
+      const revision = { choice: revisionChoice(), trace: revisedTrace };
+      localStorage.setItem(key, JSON.stringify({
+        step: steps[reached], trace, responses, explanation: draft.explanation, simulationFinished, revision,
+      }));
     } catch {
       reportStorageUnavailable();
     }
   }
 
-  try {
-    draft = JSON.parse(localStorage.getItem(key));
-    if (!draft) {
-      const previous = JSON.parse(localStorage.getItem("cache-lab:accesses:v2"));
-      if (previous) {
-        draft = { trace: previous.traces?.a, explanation: previous.explanation };
-      } else {
-        const oldest = JSON.parse(localStorage.getItem("cache-lab:accesses:v1"));
-        if (Array.isArray(oldest?.answers)) {
-          const [text, , explanation] = oldest.answers;
-          const trace = [...String(text ?? "").matchAll(/\b(?:load|store)\s+[ab]\[\d\]/gi)]
-            .map(([card]) => card.toLowerCase().replace(/\s+/, " "));
-          draft = { trace, explanation };
-        }
-      }
-    }
-  } catch {
-    reportStorageUnavailable();
-  }
-
   for (const question of questions) {
-    const response = draft?.responses?.[question.dataset.locality];
+    const response = draft.responses?.[question.dataset.locality];
     if (!response) continue;
     for (const choice of question.querySelectorAll("input")) choice.checked = choice.value === response.choice;
     question.querySelector("textarea").value = response.explanation ?? "";
   }
-  if (draft?.explanation) {
-    const previous = document.getElementById("previous-locality");
+  if (draft.explanation) {
+    const previous = byId("previous-locality");
     previous.querySelector("p").textContent = draft.explanation;
     previous.hidden = false;
   }
-  const trace = normaliseTrace(draft?.trace);
-  const revisedTrace = normaliseTrace(draft?.revision?.trace);
-  let simulationFinished = Boolean(draft?.simulationFinished);
-  let revisionSaved = Boolean(draft?.revision?.saved);
-  const slots = buildTraceEditor(editor, trace, () => {
-    feedback.hidden = true;
+
+  const prediction = buildTraceEditor(predictionEditor, trace, () => {
+    predictionFeedback.hidden = true;
     save();
   });
-
-  if (draft?.opened && !traceProblem(trace)) showSimulator();
-
-  const revisedSlots = buildTraceEditor(revisedEditor, revisedTrace, () => {
-    revisionSaved = false;
+  const revision = buildTraceEditor(revisedEditor, revisedTrace, () => {
     revisionFeedback.hidden = true;
     save();
   });
-  const revisionChoice = () => revision.querySelector("input:checked")?.value ?? "";
 
-  function updateRevision() {
-    revision.hidden = !simulationFinished;
-    revisionForm.hidden = revisionChoice() !== "yes";
-    revisionFeedback.hidden = !revisionSaved;
-    if (revisionSaved) {
-      revisionFeedback.textContent = storageAvailable
-        ? "Revised trace saved in this browser."
-        : "Revised trace kept while this page is open.";
+  function renderProgress() {
+    steps.forEach((step, index) => {
+      byId(step).hidden = index > reached;
+      if (index === reached) badges[index].setAttribute("aria-current", "step");
+      else badges[index].removeAttribute("aria-current");
+    });
+    if (reached >= 2) {
+      prediction.lock();
+      byId("prediction-actions").hidden = true;
+      byId("prediction-locked").hidden = false;
     }
   }
 
-  for (const input of revision.querySelectorAll("input")) {
-    input.checked = input.value === draft?.revision?.choice;
-  }
-  updateRevision();
-
-  revision.addEventListener("change", (event) => {
-    if (event.target.name !== "revise-trace") return;
-    updateRevision();
+  function continueTo(step) {
+    const index = steps.indexOf(step);
+    if (index > reached + 1) return;
+    reached = Math.max(reached, index);
+    renderProgress();
     save();
+    byId(step).scrollIntoView({ block: "start" });
+    byId(`${step}-title`).focus({ preventScroll: true });
+  }
+
+  function updateRevisionEditor() {
+    const choice = revisionChoice();
+    byId("revision-editor").hidden = choice !== "yes";
+    byId("next-explain").disabled = !choice;
+    revisionFeedback.hidden = true;
+  }
+
+  function enableRevision() {
+    byId("next-revise").disabled = false;
+    byId("verify-next-note").hidden = true;
+  }
+
+  for (const input of revisionForm.querySelectorAll('input[name="revise-trace"]')) {
+    input.checked = input.value === draft.revision?.choice;
+    input.addEventListener("change", () => {
+      updateRevisionEditor();
+      save();
+    });
+  }
+  updateRevisionEditor();
+  renderProgress();
+  if (simulationFinished) enableRevision();
+
+  byId("next-predict").addEventListener("click", () => continueTo("predict"));
+  byId("trace-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (reached !== 1 || !validateTrace(trace, predictionEditor, prediction.slots, predictionFeedback)) return;
+    continueTo("verify");
+  });
+  byId("next-revise").addEventListener("click", () => {
+    if (simulationFinished) continueTo("revise");
   });
   revisionForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    if (!validateTrace(revisedTrace, revisedEditor, revisedSlots, revisionFeedback)) return;
-    revisionSaved = true;
-    save();
-    updateRevision();
+    const choice = revisionChoice();
+    if (reached < 3 || !choice) return;
+    if (choice === "yes" && !validateTrace(revisedTrace, revisedEditor, revision.slots, revisionFeedback)) return;
+    continueTo("explain");
   });
-
   explain.addEventListener("input", save);
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    if (!validateTrace(trace, editor, slots, feedback)) return;
-    showSimulator();
-    save();
-    document.getElementById("verify").scrollIntoView({ block: "start" });
-    document.getElementById("verify-title").focus({ preventScroll: true });
-  });
 
   return () => {
     if (simulationFinished) return;
     simulationFinished = true;
-    updateRevision();
+    enableRevision();
     save();
   };
 }
@@ -416,5 +456,5 @@ function setupLessonVideos() {
 
 if (typeof document !== "undefined") {
   setupLessonVideos();
-  setupStepper(setupDrafts());
+  setupStepper(setupLesson());
 }
