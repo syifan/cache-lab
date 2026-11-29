@@ -194,10 +194,10 @@ function readLessonDraft(key) {
   return { trace, explanation };
 }
 
-function setupLesson() {
+function setupLesson(pauseSimulator) {
   const byId = (id) => document.getElementById(id);
   const steps = ["watch", "predict", "verify", "revise", "explain"];
-  const badges = [...document.querySelectorAll(".lesson-steps li")];
+  const breadcrumbs = [...document.querySelectorAll(".lesson-steps [data-step]")];
   const key = "cache-lab:accesses:v3";
   const predictionEditor = byId("predicted-trace");
   const predictionFeedback = byId("trace-feedback");
@@ -224,6 +224,7 @@ function setupLesson() {
   const previouslySubmitted = draft.predictionLocked || draft.opened || steps.indexOf(draft.step) >= 2;
   let predictionLocked = Boolean(previouslySubmitted) && !traceProblem(trace);
   let activeStep = "watch";
+  let unlockedThrough = 0;
 
   const revisionChoice = () => revisionForm.querySelector('input[name="revise-trace"]:checked')?.value ?? "";
 
@@ -270,8 +271,11 @@ function setupLesson() {
     steps.forEach((step, index) => {
       const isCurrent = step === activeStep;
       byId(step).hidden = !isCurrent;
-      if (isCurrent) badges[index].setAttribute("aria-current", "step");
-      else badges[index].removeAttribute("aria-current");
+      const crumb = breadcrumbs[index];
+      if (index <= unlockedThrough) crumb.setAttribute("href", `#${step}`);
+      else crumb.removeAttribute("href");
+      if (isCurrent) crumb.setAttribute("aria-current", "step");
+      else crumb.removeAttribute("aria-current");
     });
   }
 
@@ -297,13 +301,22 @@ function setupLesson() {
     reference.textContent = recorded;
   }
 
-  function continueTo(step) {
-    if (steps.indexOf(step) !== steps.indexOf(activeStep) + 1) return;
+  function showStep(step) {
+    if (step === activeStep) return;
+    if (activeStep === "watch") byId("lesson-video").pause();
+    if (activeStep === "verify") pauseSimulator();
     activeStep = step;
     renderStep();
-    save();
     byId(step).scrollIntoView({ block: "start" });
     byId(`${step}-title`).focus({ preventScroll: true });
+  }
+
+  function continueTo(step) {
+    const index = steps.indexOf(step);
+    if (index !== steps.indexOf(activeStep) + 1) return;
+    unlockedThrough = Math.max(unlockedThrough, index);
+    showStep(step);
+    save();
   }
 
   function updateRevisionEditor() {
@@ -330,10 +343,14 @@ function setupLesson() {
   showPrediction();
   if (simulationFinished) enableRevision();
 
-  byId("next-predict").addEventListener("click", () => {
-    byId("lesson-video").pause();
-    continueTo("predict");
-  });
+  for (const [index, crumb] of breadcrumbs.entries()) {
+    crumb.addEventListener("click", (event) => {
+      if (index > unlockedThrough) return;
+      event.preventDefault();
+      showStep(crumb.dataset.step);
+    });
+  }
+  byId("next-predict").addEventListener("click", () => continueTo("predict"));
   byId("trace-form").addEventListener("submit", (event) => {
     event.preventDefault();
     if (activeStep !== "predict") return;
@@ -445,6 +462,7 @@ function setupStepper(onComplete) {
     render();
   });
   render();
+  return stopPlaying;
 }
 
 function setupLessonVideos() {
@@ -478,5 +496,6 @@ function setupLessonVideos() {
 
 if (typeof document !== "undefined") {
   setupLessonVideos();
-  setupStepper(setupLesson());
+  const simulationComplete = setupLesson(() => pauseSimulator());
+  const pauseSimulator = setupStepper(simulationComplete);
 }
