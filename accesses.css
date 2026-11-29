@@ -6,8 +6,38 @@
 section { scroll-margin-top: 12px; }
 #watch .shorts { align-self: center; }
 #trace-form > button { margin-top: 17px; }
-.program-grid label { margin-top: 11px; }
-.program-grid textarea { font-family: ui-monospace, monospace; font-size: .9rem; }
+.trace-memory-map {
+  display: grid;
+  gap: 3px;
+  margin: 14px 0 10px;
+  padding: 10px 14px;
+  border-left: 3px solid #789b72;
+  background: #ebf1e8;
+  font-size: .9rem;
+}
+.trace-builder {
+  padding: 12px;
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fffefa;
+}
+.trace-palette, .trace-slots {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.trace-palette + .trace-kind, .trace-slots, .trace-prediction { margin-top: 10px; }
+.trace-kind, .trace-prediction { font-size: .88rem; font-weight: 650; }
+.trace-card, .trace-slot { min-width: 0; min-height: 44px; padding: 4px 2px; }
+.trace-card { cursor: grab; font-size: .85rem; }
+.trace-card[data-operation^="load"], .trace-slot[data-kind="load"] { background: #e5f2fb; }
+.trace-card[data-operation^="store"], .trace-slot[data-kind="store"] { background: #fff0d5; }
+.trace-card small { display: block; color: var(--muted); font: .68rem ui-monospace, monospace; }
+.trace-slot { border-style: dashed; font-size: .73rem; }
+.trace-slot[data-kind] { cursor: grab; border-style: solid; }
+.trace-slot[data-over] { outline: 2px solid #3065a6; outline-offset: 1px; }
+.trace-slot span { display: block; color: var(--muted); font-size: .68rem; }
 .access-workbench {
   margin-top: 15px;
   padding: clamp(12px, 3vw, 22px);

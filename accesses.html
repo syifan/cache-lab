@@ -6,9 +6,9 @@
   <meta name="description" content="Trace the reads and writes in two short programs to discover spatial and temporal locality.">
   <title>Cache Lab · Trace memory accesses</title>
   <link rel="stylesheet" href="./style.css?v=2">
-  <link rel="stylesheet" href="./accesses.css">
+  <link rel="stylesheet" href="./accesses.css?v=2">
   <script src="./lab.js?v=4" defer></script>
-  <script src="./accesses.js" defer></script>
+  <script src="./accesses.js?v=2" defer></script>
 </head>
 <body>
 <header class="hero lesson-hero">
@@ -57,8 +57,13 @@
 
   <section id="predict" aria-labelledby="predict-title">
     <h2 id="predict-title">Write a trace for each program</h2>
-    <p>A <strong>load</strong> reads a value. A <strong>store</strong> writes one. For each iteration, list the array accesses in order. Use entries like <code>LOAD x[2]</code> and <code>STORE y[1]</code>. Trace only accesses to <code>a</code> and <code>b</code>. The arrays are separate and already allocated.</p>
-    <form id="trace-form">
+    <p>A <strong>load</strong> reads a value. A <strong>store</strong> writes one. Trace the array accesses in order, one load or store per slot.</p>
+    <div class="trace-memory-map">
+      <strong>Memory layout for both programs</strong>
+      <span><code>a[0]</code> starts at <code>0x1000</code>. <code>b[0]</code> starts at <code>0x2000</code>. Each integer occupies 4 bytes.</span>
+    </div>
+    <p id="trace-instructions">Drag a card into a numbered slot, or tap a card to fill the next empty slot. Reuse cards as needed. Drag filled slots to swap them, or tap a filled slot to clear it.</p>
+    <form id="trace-form" aria-describedby="trace-instructions">
       <div class="two program-grid">
         <article>
           <div class="code">
@@ -67,8 +72,7 @@
     b[i] = a[i];
 }</code></pre>
           </div>
-          <label for="trace-a">Predicted load/store trace for A</label>
-          <textarea id="trace-a" rows="6" required spellcheck="false"></textarea>
+          <div id="trace-a" class="trace-builder" role="group" aria-label="Predicted load/store trace for A"></div>
         </article>
         <article>
           <div class="code">
@@ -77,17 +81,17 @@
     b[i] = a[0];
 }</code></pre>
           </div>
-          <label for="trace-b">Predicted load/store trace for B</label>
-          <textarea id="trace-b" rows="6" required spellcheck="false"></textarea>
+          <div id="trace-b" class="trace-builder" role="group" aria-label="Predicted load/store trace for B"></div>
         </article>
       </div>
       <button class="primary" type="submit">Open the simulator ↓</button>
+      <p id="trace-feedback" class="geometry" role="status" hidden></p>
     </form>
   </section>
 
   <section id="verify" aria-labelledby="verify-title">
     <h2 id="verify-title" tabindex="-1">Check your traces</h2>
-    <p id="sim-locked">Write both predictions above to open the simulator.</p>
+    <p id="sim-locked">Fill all eight slots for each program to open the simulator.</p>
     <div id="access-sim" hidden>
       <p>Step through one load or store at a time and compare the trace with your predictions. The simulator shows the source-level array accesses in the order they occur in this exercise.</p>
       <div class="access-workbench">
@@ -130,7 +134,7 @@
           <summary>Recorded trace</summary>
           <div class="trace-scroll">
             <table>
-              <thead><tr><th scope="col">Step</th><th scope="col">i</th><th scope="col">Access</th><th scope="col">Element</th><th scope="col">Value</th></tr></thead>
+              <thead><tr><th scope="col">Step</th><th scope="col">i</th><th scope="col">Access</th><th scope="col">Element</th><th scope="col">Address</th><th scope="col">Value</th></tr></thead>
               <tbody id="access-events"></tbody>
             </table>
           </div>
