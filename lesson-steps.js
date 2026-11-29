@@ -3,8 +3,16 @@
 function setupLessonSteps(onLeave) {
   const breadcrumbs = [...document.querySelectorAll(".lesson-steps [data-step]")];
   const steps = breadcrumbs.map((link) => link.dataset.step);
+  const heading = document.querySelector(".lesson-heading");
+  const navigation = document.querySelector(".lesson-navigation");
+  const layout = document.documentElement.style;
   let current = 0;
   let unlocked = 0;
+
+  function measureHeader() {
+    layout.setProperty("--lesson-heading-height", `${heading.offsetHeight}px`);
+    layout.setProperty("--lesson-navigation-height", `${navigation.offsetHeight}px`);
+  }
 
   function render() {
     steps.forEach((step, index) => {
@@ -22,6 +30,7 @@ function setupLessonSteps(onLeave) {
     onLeave(steps[current]);
     current = index;
     render();
+    measureHeader();
     const step = steps[current];
     document.getElementById(step).scrollIntoView({ block: "start" });
     document.getElementById(`${step}-title`).focus({ preventScroll: true });
@@ -35,6 +44,14 @@ function setupLessonSteps(onLeave) {
     });
   });
   render();
+  measureHeader();
+  if (typeof ResizeObserver === "function") {
+    const headerObserver = new ResizeObserver(measureHeader);
+    headerObserver.observe(heading);
+    headerObserver.observe(navigation);
+  } else {
+    window.addEventListener("resize", measureHeader);
+  }
 
   return {
     get current() { return steps[current]; },
