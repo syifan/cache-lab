@@ -1,10 +1,36 @@
 .lesson-hero { padding-block: clamp(30px, 5vw, 52px); }
 .lesson-hero h1 { font-size: clamp(2.25rem, 6vw, 4rem); margin-block: 11px 16px; }
 .lesson-hero .eyebrow { margin: 0; }
-.lesson-progress {
+.lesson-navigation {
   position: sticky;
   top: 0;
   z-index: 2;
+}
+.lesson-sections { border-bottom: 1px solid #3d554b; background: var(--forest); }
+.lesson-sections ol {
+  display: flex;
+  gap: clamp(4px, 2vw, 14px);
+  margin-block: 0;
+  padding-block: 4px;
+  list-style: none;
+}
+.lesson-sections a, .lesson-sections span {
+  display: grid;
+  min-height: 44px;
+  place-items: center;
+  padding-inline: 12px;
+  border-radius: 6px;
+  color: #f5fff7;
+  font-size: .9rem;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.lesson-sections a:hover { background: #29463a; }
+.lesson-sections [aria-current="page"] { background: #29463a; color: var(--accent); }
+.lesson-sections [aria-disabled="true"] { color: #a4b7ac; }
+.lesson-navigation :focus-visible { outline-color: var(--accent); }
+.lesson-progress {
   border-bottom: 1px solid #3d554b;
   background: #203a31;
   color: #b6c7bd;
@@ -32,8 +58,7 @@
 .lesson-steps a[href] { color: #f5fff7; text-decoration: underline; text-underline-offset: 3px; }
 .lesson-steps a[href]:hover, .lesson-steps a[aria-current="step"] { color: var(--accent); }
 .lesson-steps a[aria-current="step"] { font-weight: 700; text-decoration: none; }
-.lesson-steps :focus-visible { outline-color: var(--accent); }
-section { scroll-margin-top: 64px; }
+main > section, .lesson-player video { scroll-margin-top: 108px; }
 
 .lesson-watch {
   display: grid;
@@ -43,7 +68,7 @@ section { scroll-margin-top: 64px; }
   max-width: 900px;
   margin-top: 18px;
 }
-.lesson-player { margin: 0; scroll-margin-top: 64px; }
+.lesson-player { margin: 0; }
 .lesson-player video {
   display: block;
   width: 100%;
@@ -257,9 +282,13 @@ section { scroll-margin-top: 64px; }
 .locality-previous { margin-top: 12px; }
 .locality-previous p { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 660px) {
+  .lesson-steps, .lesson-steps li { column-gap: 5px; }
   .lesson-watch { grid-template-columns: minmax(0, 1fr); }
   .lesson-player { width: min(100%, 340px); justify-self: center; }
   .access-scene, .single-program, .locality-grid, .trace-reference-pair { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 360px) {
+  main > section, .lesson-player video { scroll-margin-top: 132px; }
 }
 @media (min-width: 661px) and (max-width: 960px) {
   .locality-grid legend { min-height: 2.52em; }
