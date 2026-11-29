@@ -75,8 +75,20 @@
 .line-response { max-width: 700px; margin-top: 12px; }
 .line-response > p { margin-block: 8px; }
 .line-response .line-total p { margin-top: 5px; }
-.line-question .locality-explain { font-size: 1rem; }
-.line-question textarea { padding: 10px; border-color: #a9b6aa; border-radius: 8px; }
+.line-size-prediction { margin-top: 12px; }
+.line-size-prediction h3, .line-tradeoffs .locality-explain { font-size: 1.08rem; }
+.line-size-prediction h3 + p { margin-top: 5px; }
+.line-size-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-block: 14px; }
+.line-size-comparison > div { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #f5f6f1; }
+.line-size-comparison > div + div { border-color: #a3bb9d; background: #edf4e8; }
+.line-size-label { display: block; color: var(--muted); font-size: .82rem; }
+.line-size-comparison strong { font-variant-numeric: tabular-nums; }
+#line-size-hits { display: block; width: 100%; min-height: 32px; margin: 0; accent-color: #346945; }
+.line-size-scale { display: flex; justify-content: space-between; color: var(--muted); font-size: .8rem; }
+#line-size-assumption { margin-top: 18px; }
+.line-tradeoffs { margin-top: 8px; }
+.line-tradeoffs > div { display: grid; grid-template-rows: auto 1fr auto; gap: 6px; }
+.line-tradeoffs textarea { padding: 10px; margin: 0; border-color: #a9b6aa; border-radius: 8px; }
 @media (max-width: 660px) {
   .lesson-steps, .lesson-steps li { column-gap: 5px; }
   .line-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }

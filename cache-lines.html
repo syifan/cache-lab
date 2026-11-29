@@ -7,9 +7,9 @@
   <title>Cache Lab · Follow a cache line</title>
   <link rel="stylesheet" href="./style.css?v=2">
   <link rel="stylesheet" href="./accesses.css?v=11">
-  <link rel="stylesheet" href="./cache-lines.css?v=3">
+  <link rel="stylesheet" href="./cache-lines.css?v=4">
   <script src="./lesson-steps.js" defer></script>
-  <script src="./cache-lines.js?v=3" defer></script>
+  <script src="./cache-lines.js?v=4" defer></script>
 </head>
 <body>
 <header class="hero lesson-hero">
@@ -164,13 +164,36 @@ for (int i = 0; i &lt; 8; i++) {
   </section>
 
   <section id="explain" aria-labelledby="explain-title" hidden>
-    <h2 id="explain-title" tabindex="-1">Design a new trace</h2>
-    <div class="locality-card line-response line-question">
-      <label class="locality-explain" for="line-explanation">Write a different sequence of eight loads from <code>a</code> that would fetch only one cache line from memory, starting with an empty L1.</label>
-      <p id="line-explanation-hint">Explain how the addresses in your sequence make that possible. Use the same 16-byte cache lines as in the simulation.</p>
-      <textarea id="line-explanation" rows="5" aria-describedby="line-explanation-hint line-explanation-note"></textarea>
-      <p id="line-explanation-note" class="geometry">Your answer is saved in this browser. Include it in your PDF submission.</p>
+    <h2 id="explain-title" tabindex="-1">Compare 16 B and 32 B cache lines</h2>
+    <div class="locality-card line-size-prediction">
+      <h3>What changes with 32 B lines?</h3>
+      <p id="line-size-scenario">Start with an empty L1 and repeat the same eight loads, <code>a[0]</code> through <code>a[7]</code>. Predict how many loads hit and how many miss.</p>
+      <div class="line-size-comparison">
+        <div><span class="line-size-label">16 B · Simulated</span><strong id="line-size-baseline"></strong></div>
+        <div><span class="line-size-label">32 B · Your prediction</span><strong id="line-size-counts"></strong></div>
+      </div>
+      <label for="line-size-hits">Predicted L1 hits with 32 B lines</label>
+      <input id="line-size-hits" type="range" min="0" max="8" step="1" value="4" aria-describedby="line-size-scenario">
+      <div class="line-size-scale" aria-hidden="true"><span>0 hits</span><span>8 hits</span></div>
     </div>
+    <p id="line-size-assumption">For both answers below, assume L1 has the same total capacity in bytes.</p>
+    <div class="locality-grid line-tradeoffs">
+      <div class="locality-card">
+        <label class="locality-explain" for="line-size-benefit">An advantage of 32 B lines</label>
+        <p id="line-size-benefit-hint">Describe an access pattern where 32 B lines would help compared with 16 B lines. Why would they help?</p>
+        <textarea id="line-size-benefit" rows="4" aria-describedby="line-size-benefit-hint line-size-assumption"></textarea>
+      </div>
+      <div class="locality-card">
+        <label class="locality-explain" for="line-size-drawback">A disadvantage of 32 B lines</label>
+        <p id="line-size-drawback-hint">Describe an access pattern where 32 B lines could hurt compared with 16 B lines. What would the cost be?</p>
+        <textarea id="line-size-drawback" rows="4" aria-describedby="line-size-drawback-hint line-size-assumption"></textarea>
+      </div>
+    </div>
+    <p id="line-explanation-note" class="geometry">Your responses are saved in this browser. Include your prediction and both explanations in your PDF submission.</p>
+    <details class="locality-previous" id="line-previous-explanation" hidden>
+      <summary>Your answer to the previous version of this question</summary>
+      <p></p>
+    </details>
   </section>
 </main>
 </body>

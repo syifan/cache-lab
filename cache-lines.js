@@ -26,6 +26,11 @@ function loadLabel(index) {
   return `LOAD a[${index}]`;
 }
 
+function describeCounts(hits) {
+  const misses = loadCount - hits;
+  return `${hits} ${hits === 1 ? "hit" : "hits"} · ${misses} ${misses === 1 ? "miss" : "misses"}`;
+}
+
 function outcomeChoices(name, label, selected) {
   return `<div class="locality-choices line-outcome" role="group" aria-label="${label}">
     <label><input type="radio" name="${name}" value="hit"${selected === "hit" ? " checked" : ""}><span>Hit</span></label>
@@ -44,7 +49,9 @@ function setupLineLesson() {
   const revisionEditor = byId("line-revision-editor");
   const revisedResults = byId("line-revised-results");
   const revisedFetches = byId("revised-fetches");
-  const explanation = byId("line-explanation");
+  const lineSizeHits = byId("line-size-hits");
+  const lineSizeBenefit = byId("line-size-benefit");
+  const lineSizeDrawback = byId("line-size-drawback");
   const next = byId("line-next");
   const play = byId("line-play");
   const nextRevise = byId("next-revise");
@@ -57,7 +64,7 @@ function setupLineLesson() {
 
   function reportStorageUnavailable() {
     byId("line-draft-note").textContent = "Your prediction is kept while this page is open.";
-    byId("line-explanation-note").textContent = "Include your answer in your PDF submission before closing this page.";
+    byId("line-explanation-note").textContent = "Include your prediction and both explanations in your PDF submission before closing this page.";
   }
 
   try {
@@ -83,7 +90,15 @@ function setupLineLesson() {
     return outcome === "hit" || outcome === "miss" ? outcome : null;
   });
   revisedFetches.value = revision.fetches ?? (locked ? fetchInput.value : "");
-  explanation.value = draft.explanation ?? "";
+  const tradeoff = draft.tradeoff ?? {};
+  lineSizeHits.value = tradeoff.hits ?? lineSizeHits.value;
+  lineSizeBenefit.value = tradeoff.benefit ?? "";
+  lineSizeDrawback.value = tradeoff.drawback ?? "";
+  const previousExplanation = byId("line-previous-explanation");
+  if (typeof draft.explanation === "string" && draft.explanation.trim()) {
+    previousExplanation.hidden = false;
+    previousExplanation.querySelector("p").textContent = draft.explanation;
+  }
 
   function stopPlaying() {
     window.clearInterval(timer);
@@ -103,7 +118,8 @@ function setupLineLesson() {
         fetches: fetchInput.value,
         locked,
         revision: { choice: revisionChoice, outcomes: revisedOutcomes, fetches: revisedFetches.value },
-        explanation: explanation.value,
+        explanation: draft.explanation,
+        tradeoff: { hits: lineSizeHits.valueAsNumber, benefit: lineSizeBenefit.value, drawback: lineSizeDrawback.value },
       }));
     } catch {
       reportStorageUnavailable();
@@ -327,7 +343,18 @@ function setupLineLesson() {
     event.preventDefault();
     if (revisionChoice) flow.next("explain");
   });
-  explanation.addEventListener("input", save);
+  function renderLineSizePrediction() {
+    const counts = describeCounts(lineSizeHits.valueAsNumber);
+    byId("line-size-counts").textContent = counts;
+    lineSizeHits.setAttribute("aria-valuetext", counts);
+  }
+
+  lineSizeHits.addEventListener("input", () => {
+    renderLineSizePrediction();
+    save();
+  });
+  lineSizeBenefit.addEventListener("input", save);
+  lineSizeDrawback.addEventListener("input", save);
 
   function advance() {
     if (position >= steps.length) return;
@@ -357,6 +384,8 @@ function setupLineLesson() {
 
   renderPrediction();
   renderSimulation();
+  byId("line-size-baseline").textContent = describeCounts(steps.filter((step) => step.hit).length);
+  renderLineSizePrediction();
 }
 
 if (typeof document !== "undefined") setupLineLesson();
