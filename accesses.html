@@ -6,14 +6,17 @@
   <meta name="description" content="Trace a short loop to discover how array accesses relate to locality.">
   <title>Cache Lab · Trace memory accesses</title>
   <link rel="stylesheet" href="./style.css?v=2">
-  <link rel="stylesheet" href="./accesses.css?v=14">
-  <script src="./lesson-steps.js?v=3" defer></script>
+  <link rel="stylesheet" href="./accesses.css?v=15">
+  <script src="./lesson-steps.js?v=4" defer></script>
   <script src="./accesses.js?v=11" defer></script>
 </head>
-<body>
+<body class="lesson-page" id="top">
 <header class="hero lesson-hero">
   <div class="wrap lesson-heading">
-    <p class="eyebrow">CACHE LAB</p>
+    <div class="lesson-heading-top">
+      <p class="eyebrow">CACHE LAB</p>
+      <button class="lesson-reset-progress" type="button" aria-haspopup="dialog" hidden>Reset progress</button>
+    </div>
     <h1>Trace memory accesses.</h1>
     <p>Which addresses does this loop read and write, and in what order?</p>
   </div>
@@ -231,5 +234,11 @@
     <a class="primary lesson-link" href="./cache-lines.html">Next: Section 2 →</a>
   </section>
 </main>
+<footer class="lesson-footer">
+  <div class="wrap">
+    <span>Cache Lab</span>
+    <a href="#top">Back to top ↑</a>
+  </div>
+</footer>
 </body>
 </html>

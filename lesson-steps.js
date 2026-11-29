@@ -1,5 +1,73 @@
 "use strict";
 
+function setupProgressReset() {
+  const resetButton = document.querySelector(".lesson-reset-progress");
+  if (!resetButton) return;
+
+  const progressKeys = [
+    "cache-lab:accesses:v1", "cache-lab:accesses:v2", "cache-lab:accesses:v3",
+    "cache-lab:lines:v1", "cache-lab:sets:v1",
+  ];
+  const resetKey = "cache-lab:last-reset";
+  const warning = "This clears your saved answers and progress for all three sections in this browser.";
+  const dialog = document.createElement("dialog");
+  dialog.className = "lesson-reset-dialog";
+  dialog.setAttribute("aria-labelledby", "lesson-reset-title");
+  dialog.setAttribute("aria-describedby", "lesson-reset-warning");
+  dialog.innerHTML = `<form method="dialog">
+    <h2 id="lesson-reset-title">Reset your progress?</h2>
+    <p id="lesson-reset-warning">${warning}</p>
+    <div class="lesson-reset-actions">
+      <button type="submit" value="cancel" autofocus>Cancel</button>
+      <button type="submit" class="lesson-reset-confirm" value="reset">Reset progress</button>
+    </div>
+  </form>`;
+  document.body.append(dialog);
+  resetButton.hidden = false;
+
+  function lastReset() {
+    try {
+      return localStorage.getItem(resetKey);
+    } catch {
+      return null;
+    }
+  }
+
+  const openedAfterReset = lastReset();
+
+  function restartLesson() {
+    const url = new URL(window.location.href);
+    url.hash = "";
+    window.history.replaceState(null, "", url);
+    window.scrollTo(0, 0);
+    window.location.reload();
+  }
+
+  function clearProgress() {
+    try {
+      for (const key of progressKeys) localStorage.removeItem(key);
+      localStorage.setItem(resetKey, String(Date.now()));
+    } catch {
+      // Reloading also clears progress held in memory when storage is unavailable.
+    }
+    restartLesson();
+  }
+
+  resetButton.addEventListener("click", () => {
+    if (typeof dialog.showModal === "function") dialog.showModal();
+    else if (window.confirm(`Reset your progress? ${warning}`)) clearProgress();
+  });
+  dialog.addEventListener("close", () => {
+    if (dialog.returnValue === "reset") clearProgress();
+  });
+  window.addEventListener("storage", (event) => {
+    if (event.key === resetKey && event.newValue) restartLesson();
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted && lastReset() !== openedAfterReset) restartLesson();
+  });
+}
+
 function setupLessonSteps(onLeave) {
   const breadcrumbs = [...document.querySelectorAll(".lesson-steps [data-step]")];
   const steps = breadcrumbs.map((link) => link.dataset.step);
@@ -43,6 +111,7 @@ function setupLessonSteps(onLeave) {
       show(index);
     });
   });
+  setupProgressReset();
   render();
   measureHeader();
   if (typeof ResizeObserver === "function") {

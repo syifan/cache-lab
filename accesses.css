@@ -1,3 +1,5 @@
+.lesson-page { display: flex; flex-direction: column; min-height: 100vh; }
+.lesson-page > main { flex: 1; width: 100%; }
 .lesson-hero {
   position: sticky;
   top: calc(0px - var(--lesson-heading-height));
@@ -5,9 +7,47 @@
   padding-block: 0;
 }
 .lesson-heading { padding-block: clamp(24px, 4.5vw, 48px) clamp(14px, 2vw, 22px); }
+.lesson-heading-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .lesson-hero h1 { font-size: clamp(2.25rem, 6vw, 4rem); margin-block: 11px 16px; }
 .lesson-hero .eyebrow { margin: 0; }
 .lesson-hero p:last-child { margin-bottom: 0; }
+.lesson-reset-progress {
+  min-height: 36px;
+  padding: 5px 10px;
+  border-color: #5a786c;
+  background: transparent;
+  color: #e2eee4;
+  font-size: .8rem;
+}
+.lesson-reset-progress:hover { background: #2c4b3e; }
+.lesson-reset-progress:focus-visible { outline-color: var(--accent); }
+.lesson-reset-dialog {
+  width: min(calc(100% - 36px), 420px);
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fffefa;
+  color: var(--ink);
+  box-shadow: 0 8px 35px #172e2733;
+}
+.lesson-reset-dialog::backdrop { background: #1228208c; }
+.lesson-reset-dialog h2 { font-size: 1.42rem; }
+.lesson-reset-dialog p { margin-top: 6px; }
+.lesson-reset-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; margin-top: 17px; }
+.lesson-reset-confirm { border-color: #82392b; background: #963e30; color: white; }
+.lesson-reset-confirm:hover { background: #7b3025; }
+.lesson-footer { border-top: 1px solid var(--line); background: #e9eee5; }
+.lesson-footer .wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-block: 13px;
+  color: var(--muted);
+  font-size: .84rem;
+}
+.lesson-footer span { color: var(--forest); font-weight: 700; }
+.lesson-footer a { padding-block: 4px; color: var(--forest); text-underline-offset: 3px; }
 .lesson-navigation {
   display: flex;
   flex-wrap: wrap;
