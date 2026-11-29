@@ -6,9 +6,8 @@
   <meta name="description" content="Trace a short loop to discover how array accesses relate to locality.">
   <title>Cache Lab · Trace memory accesses</title>
   <link rel="stylesheet" href="./style.css?v=2">
-  <link rel="stylesheet" href="./accesses.css?v=6">
-  <script src="./lab.js?v=4" defer></script>
-  <script src="./accesses.js?v=5" defer></script>
+  <link rel="stylesheet" href="./accesses.css?v=7">
+  <script src="./accesses.js?v=6" defer></script>
 </head>
 <body>
 <header class="hero lesson-hero">
@@ -29,30 +28,32 @@
   <section id="watch" aria-labelledby="watch-title">
     <h2 id="watch-title">Watch three short videos</h2>
     <p>Start with why computers use caches, then listen for two ways a program can reuse data.</p>
-    <div class="watch-layout">
-      <figure class="short-player" id="short-player">
-        <iframe src="https://www.youtube-nocookie.com/embed/2xRr5H43TKg?controls=0&playsinline=1" title="Slow memory, how bad is it?" width="240" height="427" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"></iframe>
-        <figcaption><a id="short-youtube" href="https://www.youtube.com/shorts/2xRr5H43TKg">Watch on YouTube ↗</a></figcaption>
+    <div class="lesson-watch">
+      <figure class="lesson-player">
+        <video id="lesson-video" src="./videos/memory-latency.mp4" poster="./videos/memory-latency.jpg" aria-label="Slow memory, how bad is it?" width="720" height="1280" controls playsinline preload="none"></video>
+        <figcaption><a id="lesson-youtube" href="https://www.youtube.com/shorts/2xRr5H43TKg">Watch on YouTube ↗</a></figcaption>
       </figure>
-      <ol class="shorts" aria-label="Cache videos in order">
-        <li><a href="https://www.youtube.com/shorts/2xRr5H43TKg" data-video="2xRr5H43TKg" aria-current="true">
-          <span class="short-number">1</span>
-          <img src="https://i.ytimg.com/vi/2xRr5H43TKg/mqdefault.jpg" alt="" width="64" height="48" loading="lazy">
-          <span class="short-title">Slow memory, how bad is it?</span>
-        </a></li>
-        <li><a href="https://www.youtube.com/shorts/gfGwLxhLJkw" data-video="gfGwLxhLJkw">
-          <span class="short-number">2</span>
-          <img src="https://i.ytimg.com/vi/gfGwLxhLJkw/mqdefault.jpg" alt="" width="64" height="48" loading="lazy">
-          <span class="short-title">Why computers need cache</span>
-        </a></li>
-        <li><a href="https://www.youtube.com/shorts/hM-8p06JeUM" data-video="hM-8p06JeUM">
-          <span class="short-number">3</span>
-          <img src="https://i.ytimg.com/vi/hM-8p06JeUM/mqdefault.jpg" alt="" width="64" height="48" loading="lazy">
-          <span class="short-title">How a cache knows what data to store</span>
-        </a></li>
-      </ol>
+      <div class="lesson-chapters">
+        <ol id="lesson-playlist" aria-label="Cache videos in order">
+          <li><button type="button" data-clip="memory-latency" data-youtube="2xRr5H43TKg" aria-pressed="true">
+            <span class="lesson-video-number" aria-hidden="true">1</span>
+            <img src="./videos/memory-latency.jpg" alt="" width="270" height="480">
+            <span class="lesson-video-title">Slow memory, how bad is it?</span>
+          </button></li>
+          <li><button type="button" data-clip="why-cache" data-youtube="gfGwLxhLJkw" aria-pressed="false">
+            <span class="lesson-video-number" aria-hidden="true">2</span>
+            <img src="./videos/why-cache.jpg" alt="" width="270" height="480">
+            <span class="lesson-video-title">Why computers need cache</span>
+          </button></li>
+          <li><button type="button" data-clip="locality" data-youtube="hM-8p06JeUM" aria-pressed="false">
+            <span class="lesson-video-number" aria-hidden="true">3</span>
+            <img src="./videos/locality.jpg" alt="" width="270" height="480">
+            <span class="lesson-video-title">How a cache knows what data to store</span>
+          </button></li>
+        </ol>
+        <a class="watch-next" href="#predict">Continue to the program ↓</a>
+      </div>
     </div>
-    <a class="watch-next" href="#predict">Continue to the program ↓</a>
   </section>
 
   <section id="predict" aria-labelledby="predict-title">

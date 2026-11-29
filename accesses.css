@@ -4,7 +4,54 @@
 .lesson-hero nav { display: flex; gap: 10px 22px; flex-wrap: wrap; margin-top: 20px; }
 .lesson-hero nav a { font-size: .9rem; }
 section { scroll-margin-top: 12px; }
-#watch .shorts { align-self: center; }
+
+.lesson-watch {
+  display: grid;
+  grid-template-columns: 218px minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(16px, 3vw, 28px);
+  max-width: 800px;
+  margin-top: 18px;
+}
+.lesson-player { margin: 0; scroll-margin-top: 12px; }
+.lesson-player video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 9 / 16;
+  border-radius: 10px;
+  background: #101e1a;
+  color-scheme: dark;
+}
+.lesson-player figcaption { margin-top: 6px; text-align: center; font-size: .82rem; }
+.lesson-player a { color: var(--forest); text-underline-offset: 3px; }
+.lesson-chapters {
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: #fffefa;
+}
+.lesson-chapters ol { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.lesson-chapters button {
+  display: grid;
+  grid-template-columns: 1.25rem 42px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: 69px;
+  padding: 7px 10px;
+  border-color: var(--line);
+  border-radius: 9px;
+  background: #fffefa;
+  text-align: left;
+}
+.lesson-chapters button:hover { background: #f0f4ed; }
+.lesson-chapters button[aria-pressed="true"] { border-color: #91ab88; background: #e5efdf; }
+.lesson-chapters img { display: block; width: 42px; height: 55px; object-fit: cover; border-radius: 5px; }
+.lesson-video-number { color: var(--muted); text-align: center; font: 650 .8rem ui-monospace, monospace; }
+.lesson-video-title { font-size: .93rem; line-height: 1.3; }
+.lesson-chapters .watch-next { display: inline-block; margin-top: 18px; }
 #trace-form > button { margin-top: 17px; }
 .single-program {
   display: grid;
@@ -156,8 +203,9 @@ section { scroll-margin-top: 12px; }
 .locality-previous { margin-top: 12px; }
 .locality-previous p { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 660px) {
+  .lesson-watch { grid-template-columns: minmax(0, 1fr); }
+  .lesson-player { width: min(100%, 218px); justify-self: center; }
   .access-scene, .single-program, .locality-grid { grid-template-columns: minmax(0, 1fr); }
-  #watch .shorts { align-self: start; }
 }
 @media (min-width: 661px) and (max-width: 960px) {
   .locality-grid legend { min-height: 2.52em; }
