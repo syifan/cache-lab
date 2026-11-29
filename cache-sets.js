@@ -81,6 +81,53 @@ function accessExplanation(step) {
   return `Miss with eviction. Set ${step.set} is full. Way ${step.way} replaces ${lineRange(step.evicted.start)}, last used on load ${step.evicted.usedAt}.${remaining}`;
 }
 
+function setupMappingPractice(completed, onContinue) {
+  const practice = document.getElementById("set-practice");
+  const lineChoice = practice.elements.namedItem("practice-line");
+  const setChoice = practice.elements.namedItem("practice-set");
+  const setOptions = document.getElementById("practice-set-options");
+  const lineFeedback = document.getElementById("practice-line-feedback");
+  const setFeedback = document.getElementById("practice-set-feedback");
+  const next = document.getElementById("next-predict");
+  const address = Number(document.getElementById("practice-address").textContent);
+  const mapping = decodeAddress(address);
+  const line = hex(mapping.start / lineBytes);
+  const parity = mapping.set === 0 ? "even" : "odd";
+
+  function update() {
+    const lineCorrect = lineChoice.value === line;
+    const setCorrect = setChoice.value === String(mapping.set);
+    setOptions.hidden = !lineCorrect;
+    setOptions.disabled = !lineCorrect;
+    next.disabled = !lineCorrect || !setCorrect;
+    lineFeedback.textContent = "";
+    if (lineChoice.value) {
+      lineFeedback.dataset.correct = lineCorrect;
+      lineFeedback.textContent = lineCorrect
+        ? `Yes. ${line} identifies the line. Now check its last digit.`
+        : `The final digit ${hex(mapping.offset).slice(2)} is the byte offset. Drop it and try again.`;
+    }
+    setFeedback.textContent = "";
+    if (setChoice.value) {
+      setFeedback.dataset.correct = setCorrect;
+      setFeedback.textContent = setCorrect
+        ? `${line} is ${parity}, so it maps to Set ${mapping.set}.`
+        : `The line number ends in ${line.at(-1)}, which is ${parity}. Which set takes ${parity} line numbers?`;
+    }
+  }
+
+  if (completed) {
+    lineChoice.value = line;
+    setChoice.value = String(mapping.set);
+  }
+  practice.addEventListener("change", update);
+  practice.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!next.disabled) onContinue();
+  });
+  update();
+}
+
 function setupSetLesson() {
   const byId = (id) => document.getElementById(id);
   const key = "cache-lab:sets:v1";
@@ -107,6 +154,7 @@ function setupSetLesson() {
     };
   });
   let locked = Boolean(draft?.locked) && answers.every(({ set, result }) => set && result);
+  let practiceComplete = draft?.practiceComplete === true;
 
   function renderNote() {
     note.textContent = locked ? "Your first prediction is read-only." : "Your prediction becomes read-only when you continue.";
@@ -115,7 +163,7 @@ function setupSetLesson() {
 
   function save() {
     try {
-      localStorage.setItem(key, JSON.stringify({ answers, locked }));
+      localStorage.setItem(key, JSON.stringify({ answers, locked, practiceComplete }));
     } catch {
       canSave = false;
       renderNote();
@@ -124,6 +172,11 @@ function setupSetLesson() {
 
   const flow = setupLessonSteps((step) => {
     if (step === "watch") byId("lesson-video").pause();
+  });
+  setupMappingPractice(practiceComplete, () => {
+    practiceComplete = true;
+    save();
+    flow.next("predict");
   });
   byId("set-program").textContent = ["int sum = 0;", ...trace.map(({ index }) => `sum += a[${index}];`)].join("\n");
   predictions.innerHTML = trace.map((load, index) => `
@@ -150,7 +203,7 @@ function setupSetLesson() {
     answers[Number(input.closest("tr").dataset.row)][input.dataset.choice] = input.value;
     save();
   });
-  byId("next-predict").addEventListener("click", () => flow.next("predict"));
+  byId("next-practice").addEventListener("click", () => flow.next("practice"));
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     locked = true;

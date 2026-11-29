@@ -7,9 +7,9 @@
   <title>Cache Lab · Find the cache conflict</title>
   <link rel="stylesheet" href="./style.css?v=2">
   <link rel="stylesheet" href="./accesses.css?v=14">
-  <link rel="stylesheet" href="./cache-sets.css?v=1">
+  <link rel="stylesheet" href="./cache-sets.css?v=2">
   <script src="./lesson-steps.js?v=3" defer></script>
-  <script src="./cache-sets.js?v=1" defer></script>
+  <script src="./cache-sets.js?v=2" defer></script>
 </head>
 <body>
 <header class="hero lesson-hero">
@@ -38,6 +38,7 @@
     <nav class="lesson-progress" aria-label="Section 3 steps">
       <ol class="lesson-steps">
         <li><a data-step="watch" href="#watch" aria-current="step">Watch</a></li>
+        <li><a data-step="practice">Practice</a></li>
         <li><a data-step="predict">Predict</a></li>
         <li><a data-step="simulation">Simulation</a></li>
       </ol>
@@ -66,8 +67,46 @@
             <span class="lesson-video-title">How does a cache find your data? Tag, index, offset</span>
           </button></li>
         </ol>
-        <button id="next-predict" class="primary lesson-next" type="button">Next: Predict the sets ↓</button>
+        <button id="next-practice" class="primary lesson-next" type="button">Next: Map an address ↓</button>
       </div>
+    </div>
+  </section>
+
+  <section id="practice" aria-labelledby="practice-title" hidden>
+    <h2 id="practice-title" tabindex="-1">Map one address to a set</h2>
+    <p>Use the exercise’s L1 cache with two sets and 16 B lines.</p>
+    <div class="set-practice-grid">
+      <article class="locality-card set-worked-example">
+        <h3>Worked example</h3>
+        <div class="set-example-address"><code>0x103<mark>4</mark></code><span>Byte address</span></div>
+        <ol>
+          <li><strong>Find the line number.</strong> Addresses <code>0x1030</code> through <code>0x103F</code> share one line. The last hex digit is the byte offset. Drop the <code>4</code> to get line number <code>0x103</code>.</li>
+          <li><strong>Choose the set.</strong> The line number ends in <code>3</code>, so it is odd and maps to <strong>Set&nbsp;1</strong>. Even line numbers map to <strong>Set&nbsp;0</strong>.</li>
+        </ol>
+      </article>
+      <form id="set-practice" class="locality-card set-practice-form">
+        <h3>Try it</h3>
+        <div class="set-example-address"><code id="practice-address">0x106C</code><span>Byte address</span></div>
+        <fieldset class="locality-question">
+          <legend>What is the line number?</legend>
+          <div class="locality-choices">
+            <label><input type="radio" name="practice-line" value="0x106"><span><code>0x106</code></span></label>
+            <label><input type="radio" name="practice-line" value="0x106C"><span><code>0x106C</code></span></label>
+          </div>
+          <p class="set-practice-feedback" id="practice-line-feedback" role="status"></p>
+        </fieldset>
+        <fieldset id="practice-set-options" class="locality-question" hidden disabled>
+          <legend>Which set does that line map to?</legend>
+          <div class="locality-choices">
+            <label><input type="radio" name="practice-set" value="0"><span>Set 0</span></label>
+            <label><input type="radio" name="practice-set" value="1"><span>Set 1</span></label>
+          </div>
+          <p class="set-practice-feedback" id="practice-set-feedback" role="status"></p>
+        </fieldset>
+        <div class="lesson-actions">
+          <button id="next-predict" class="primary" type="submit" disabled>Next: Predict the sets ↓</button>
+        </div>
+      </form>
     </div>
   </section>
 
@@ -81,7 +120,7 @@
       <div class="trace-memory-map">
         <strong>Empty L1 · 2 sets · 2 ways per set · 16 B lines</strong>
         <span><code>a[0]</code> starts at <code>0x1000</code>. Each integer is 4 bytes.</span>
-        <span>Divide the byte address by 16 and drop the remainder to get the line number. An even line number maps to <strong>Set 0</strong>, and an odd one maps to <strong>Set 1</strong>.</span>
+        <span>Drop the last hex digit to find the line number. Even line numbers map to <strong>Set 0</strong>, and odd ones to <strong>Set 1</strong>.</span>
         <span>On a miss in a full set, replace the line in that set whose last access was longest ago. This is <strong>least recently used (LRU)</strong>.</span>
       </div>
     </div>
