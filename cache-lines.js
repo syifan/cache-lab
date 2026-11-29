@@ -53,14 +53,14 @@ function setupLineLesson() {
 
   const trace = addresses.map((_, row) => {
     const prediction = draft.trace?.[row];
-    if (!Number.isInteger(prediction?.index) || !addresses[prediction.index]) return { index: null, outcome: "" };
+    if (!Number.isInteger(prediction?.index) || !addresses[prediction.index]) return { index: null, outcome: "miss" };
     return {
       index: prediction.index,
-      outcome: ["hit", "miss"].includes(prediction.outcome) ? prediction.outcome : "",
+      outcome: prediction.outcome === "hit" ? "hit" : "miss",
     };
   });
   fetchInput.value = draft.fetches ?? "";
-  let locked = Boolean(draft.locked) && trace.every((row) => row.index !== null && row.outcome) && fetchInput.checkValidity();
+  let locked = Boolean(draft.locked) && trace.every((row) => row.index !== null) && fetchInput.checkValidity();
 
   function stopPlaying() {
     window.clearInterval(timer);
@@ -88,30 +88,33 @@ function setupLineLesson() {
     <tr data-row="${index}">
       <th scope="row">${index + 1}</th>
       <td><button type="button" class="trace-slot" data-address-slot></button></td>
-      <td><select aria-label="Predicted L1 result for load ${index + 1}">
-        <option value="">Choose…</option><option value="hit">Hit</option><option value="miss">Miss</option>
-      </select></td>
+      <td>
+        <div class="locality-choices line-outcome" role="group" aria-label="Predicted L1 result for load ${index + 1}">
+          <label><input type="radio" name="line-outcome-${index}" value="hit"><span>Hit</span></label>
+          <label><input type="radio" name="line-outcome-${index}" value="miss"><span>Miss</span></label>
+        </div>
+      </td>
     </tr>`
   ).join("");
 
   const rows = [...predictions.rows];
   const slotFor = (row) => row.querySelector("[data-address-slot]");
-  const selectFor = (row) => row.querySelector("select");
   const feedback = byId("line-feedback");
 
   function renderPrediction() {
     rows.forEach((row, i) => {
       const prediction = trace[i];
       const slot = slotFor(row);
-      const select = selectFor(row);
       const filled = prediction.index !== null;
       slot.innerHTML = filled ? `${loadLabel(prediction.index)}<small>${hex(addresses[prediction.index])}</small>` : "Drop a load";
       slot.toggleAttribute("data-address", filled);
       slot.draggable = filled && !locked;
       slot.disabled = !filled || locked;
       slot.setAttribute("aria-label", filled && !locked ? `Clear load ${i + 1}` : `Load ${i + 1}: ${slot.textContent}`);
-      select.value = prediction.outcome;
-      select.disabled = !filled || locked;
+      for (const choice of row.querySelectorAll('input[type="radio"]')) {
+        choice.checked = choice.value === prediction.outcome;
+        choice.disabled = !filled || locked;
+      }
     });
     bank.hidden = locked;
     fetchInput.readOnly = locked;
@@ -128,19 +131,19 @@ function setupLineLesson() {
     const card = event.target.closest("[data-load]");
     const row = trace.findIndex((entry) => entry.index === null);
     if (locked || !card || row === -1) return;
-    trace[row] = { index: Number(card.dataset.load), outcome: "" };
+    trace[row] = { index: Number(card.dataset.load), outcome: "miss" };
     updatePrediction();
   });
 
   predictions.addEventListener("click", (event) => {
     const slot = event.target.closest("[data-address-slot]");
     if (locked || !slot) return;
-    trace[Number(slot.closest("tr").dataset.row)] = { index: null, outcome: "" };
+    trace[Number(slot.closest("tr").dataset.row)] = { index: null, outcome: "miss" };
     updatePrediction();
   });
 
   predictions.addEventListener("change", (event) => {
-    if (locked || !event.target.matches("select")) return;
+    if (locked || !event.target.matches('input[type="radio"]')) return;
     const row = Number(event.target.closest("tr").dataset.row);
     trace[row].outcome = event.target.value;
     feedback.hidden = true;
@@ -174,7 +177,7 @@ function setupLineLesson() {
     if (!drag || locked || !row) return;
     event.preventDefault();
     const destination = Number(row.dataset.row);
-    if (drag.row === null) trace[destination] = { index: drag.index, outcome: "" };
+    if (drag.row === null) trace[destination] = { index: drag.index, outcome: "miss" };
     else [trace[drag.row], trace[destination]] = [trace[destination], trace[drag.row]];
     delete row.dataset.drop;
     updatePrediction();
@@ -188,12 +191,11 @@ function setupLineLesson() {
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const missing = trace.findIndex((row) => row.index === null || !row.outcome);
+    const missing = trace.findIndex((row) => row.index === null);
     if (missing !== -1) {
-      feedback.textContent = "Place a load and choose hit or miss in each row.";
+      feedback.textContent = "Place a load in each row.";
       feedback.hidden = false;
-      const control = trace[missing].index === null ? bank.querySelector("button") : selectFor(rows[missing]);
-      control.focus();
+      bank.querySelector("button").focus();
       return;
     }
     if (!fetchInput.checkValidity()) return;

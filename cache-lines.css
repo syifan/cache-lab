@@ -1,6 +1,17 @@
 .lesson-back { color: var(--accent); text-underline-offset: 3px; font-size: .9rem; }
 .lines-watch-copy p { margin-top: 5px; }
 .lines-problem .trace-memory-map { margin: 0; }
+.teaching-line-size {
+  display: grid;
+  gap: 3px;
+  margin-block: 5px;
+  padding: 8px 10px;
+  border: 1px solid #a3bb9d;
+  border-radius: 7px;
+  background: #f7fbf3;
+}
+.teaching-line-size strong { color: var(--forest); }
+.line-device-size { margin-left: 4px; color: var(--muted); font-size: .72rem; font-weight: 500; }
 #line-prediction > p { margin-top: 16px; }
 .line-cards { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; margin-block: 10px; }
 .line-cards[hidden] { display: none; }
@@ -15,7 +26,11 @@
 }
 .line-trace th { background: #ebf1e8; }
 .line-trace tbody tr[data-drop] { outline: 2px solid #3065a6; outline-offset: -2px; }
-.line-trace select { width: min(100%, 138px); margin: 0; }
+.line-outcome { grid-template-columns: repeat(2, minmax(46px, 1fr)); margin: 0; }
+.line-outcome span { min-height: 40px; padding-inline: 7px; }
+.line-outcome label:has(input:disabled) { cursor: default; }
+.line-outcome input:disabled + span { opacity: .62; }
+#line-prediction:has(#predicted-fetches[readonly]) .line-outcome input:checked + span { opacity: 1; }
 .line-trace button { width: min(100%, 185px); }
 .line-trace [data-address] { border-color: #347495; background: #e5f2fb; }
 .line-trace [data-address] small, .line-compare-address { display: block; font-size: .75rem; color: var(--muted); }
