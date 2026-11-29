@@ -29,25 +29,32 @@ function binaryAddress(address) {
   return address.toString(2).padStart(16, "0");
 }
 
+function outlineBits(field, digits, label, range) {
+  return `<span class="set-bit-group" data-address-field="${field}" data-label="${label}" data-range="${range}">${digits}</span>`;
+}
+
+function renderBinaryDiagram(digits, label, caption = "") {
+  return `<figure class="set-binary-diagram">
+    <div class="set-binary-line">
+      <span class="set-binary-label" aria-hidden="true">Binary</span>
+      <code class="set-binary-digits" role="img" aria-label="${label}">${digits}</code>
+    </div>
+    ${caption ? `<figcaption>${caption}</figcaption>` : ""}
+  </figure>`;
+}
+
 function renderAddressFields(address, showValues = false) {
-  const mapping = address === undefined ? null : decodeAddress(address);
-  const binary = mapping ? binaryAddress(address) : "";
-  const fields = [
-    { field: "tag", label: "Tag", bits: binary.slice(0, -5), range: "Bits 15–5", role: "Identifies the line", value: mapping && hex(mapping.tag) },
-    { field: "index", label: "Set index", bits: binary.at(-5), range: "Bit 4", role: "Chooses the set", value: mapping && `Set ${mapping.set}` },
-    { field: "offset", label: "Byte offset", bits: binary.slice(-4), range: "Bits 3–0", role: "Chooses the byte", value: mapping && `${mapping.offset} B` },
-  ];
-  return `<dl class="set-address-fields" aria-label="Binary address fields">
-    ${fields.map(({ field, label, bits, range, role, value }) => `
-      <div data-address-field="${field}">
-        <dt>${label}</dt>
-        <dd>
-          <code>${bits || "—"}</code>
-          <small>${range}</small>
-          <small>${showValues ? (value ?? "—") : role}</small>
-        </dd>
-      </div>`).join("")}
-  </dl>`;
+  if (address === undefined) return "";
+  const mapping = decodeAddress(address);
+  const [first, second, third, fourth] = binaryAddress(address).match(/.{4}/g);
+  const tag = `${first} ${second} ${third.slice(0, 3)}`;
+  const index = third.at(-1);
+  const digits = outlineBits("tag", tag, "Tag", "15–5")
+    + outlineBits("index", index, "Set", "4")
+    + " " + outlineBits("offset", fourth, "Offset", "3–0");
+  const label = `Binary ${first} ${second} ${third} ${fourth}. Tag bits 15 through 5 identify the line. Set index bit 4 is ${index}. Byte offset bits 3 through 0 are ${fourth}.`;
+  const caption = showValues ? `Tag ${hex(mapping.tag)} · Set ${mapping.set} · Offset ${mapping.offset} B` : "";
+  return renderBinaryDiagram(digits, label, caption);
 }
 
 function simulateSetTrace(loads) {
@@ -131,10 +138,11 @@ function setupMappingPractice(completed, onContinue) {
     setOptions.hidden = !lineCorrect;
     setOptions.disabled = !lineCorrect;
     next.disabled = !lineCorrect || !setCorrect;
-    const offset = lineCorrect ? `<mark>${binaryOffset}</mark>` : binaryOffset;
+    const offset = lineCorrect ? outlineBits("offset", binaryOffset, "Offset", "3–0") : binaryOffset;
+    const label = `Binary ${binaryPrefix} ${binaryOffset}.` + (lineCorrect ? " The last four bits are the byte offset." : "");
     binary.innerHTML = lineCorrect && setCorrect
       ? renderAddressFields(address)
-      : `<div class="set-unmapped-binary"><span>Binary</span><code>${binaryPrefix} ${offset}</code></div>`;
+      : renderBinaryDiagram(`${binaryPrefix} ${offset}`, label);
     lineFeedback.textContent = "";
     if (lineChoice.value) {
       lineFeedback.dataset.correct = lineCorrect;
