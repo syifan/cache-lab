@@ -6,7 +6,7 @@
   <meta name="description" content="Trace a short loop to discover how array accesses relate to locality.">
   <title>Cache Lab · Trace memory accesses</title>
   <link rel="stylesheet" href="./style.css?v=2">
-  <link rel="stylesheet" href="./accesses.css?v=4">
+  <link rel="stylesheet" href="./accesses.css?v=5">
   <script src="./lab.js?v=4" defer></script>
   <script src="./accesses.js?v=4" defer></script>
 </head>
@@ -132,24 +132,30 @@
 
   <section id="explain" aria-labelledby="explain-title">
     <h2 id="explain-title">Explain the access patterns</h2>
-    <fieldset class="locality-question" data-locality="spatial">
-      <legend>Do you see spatial locality in this trace?</legend>
-      <div class="locality-choices">
-        <label><input type="radio" name="spatial-locality" value="yes"> Yes</label>
-        <label><input type="radio" name="spatial-locality" value="no"> No</label>
+    <div class="locality-grid">
+      <div class="locality-card">
+        <fieldset class="locality-question" data-locality="spatial">
+          <legend>Do you see spatial locality in this trace?</legend>
+          <div class="locality-choices">
+            <label><input type="radio" name="spatial-locality" value="yes"><span>Yes</span></label>
+            <label><input type="radio" name="spatial-locality" value="no"><span>No</span></label>
+          </div>
+          <label class="locality-explain" for="spatial-explanation">Explain your answer</label>
+          <textarea id="spatial-explanation" rows="4"></textarea>
+        </fieldset>
       </div>
-      <label class="locality-explain" for="spatial-explanation">Explain your answer</label>
-      <textarea id="spatial-explanation" rows="4"></textarea>
-    </fieldset>
-    <fieldset class="locality-question" data-locality="temporal">
-      <legend>Do you see temporal locality in this trace?</legend>
-      <div class="locality-choices">
-        <label><input type="radio" name="temporal-locality" value="yes"> Yes</label>
-        <label><input type="radio" name="temporal-locality" value="no"> No</label>
+      <div class="locality-card">
+        <fieldset class="locality-question" data-locality="temporal">
+          <legend>Do you see temporal locality in this trace?</legend>
+          <div class="locality-choices">
+            <label><input type="radio" name="temporal-locality" value="yes"><span>Yes</span></label>
+            <label><input type="radio" name="temporal-locality" value="no"><span>No</span></label>
+          </div>
+          <label class="locality-explain" for="temporal-explanation">Explain your answer</label>
+          <textarea id="temporal-explanation" rows="4"></textarea>
+        </fieldset>
       </div>
-      <label class="locality-explain" for="temporal-explanation">Explain your answer</label>
-      <textarea id="temporal-explanation" rows="4"></textarea>
-    </fieldset>
+    </div>
     <details class="locality-previous" id="previous-locality" hidden>
       <summary>Previous combined answer</summary>
       <p></p>

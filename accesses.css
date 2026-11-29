@@ -100,34 +100,63 @@ section { scroll-margin-top: 12px; }
 .access-trace table { width: 100%; border-collapse: collapse; margin-top: 7px; font-size: .88rem; }
 .access-trace th, .access-trace td { text-align: left; padding: 5px 7px; border-bottom: 1px solid var(--line); }
 #access-events tr:last-child { background: #eef3eb; }
-.locality-question {
+.locality-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+.locality-card {
   min-width: 0;
-  margin: 16px 0 0;
-  padding: 12px 14px 14px;
+  padding: clamp(16px, 3vw, 24px);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 15px;
   background: #fffefa;
+  box-shadow: 0 2px 4px #172e270b;
 }
-.locality-question legend { padding-inline: 5px; font-weight: 650; }
-.locality-choices { display: flex; gap: 8px; margin-bottom: 10px; }
-.locality-choices label {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 66px;
-  padding: 7px 10px;
-  border: 1px solid #82988c;
+.locality-question { min-width: 0; margin: 0; padding: 0; border: 0; }
+.locality-question legend {
+  margin-bottom: 12px;
+  padding: 0;
+  font-size: clamp(1.1rem, 2.3vw, 1.3rem);
+  font-weight: 700;
+  line-height: 1.26;
+  letter-spacing: -.02em;
+}
+.locality-choices {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(76px, 1fr));
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 16px;
+  border: 1px solid #d5e0d4;
+  border-radius: 10px;
+  background: #eff4ed;
+}
+.locality-choices label { position: relative; cursor: pointer; }
+.locality-choices input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.locality-choices span {
+  display: grid;
+  min-height: 42px;
+  place-items: center;
+  padding-inline: 10px;
   border-radius: 6px;
-  cursor: pointer;
+  color: var(--forest);
 }
-.locality-choices label:has(input:checked) { background: #e5efdf; }
-.locality-choices input { accent-color: var(--forest); }
-.locality-explain { font-weight: 500; }
+.locality-choices label:hover span { background: #e3ece1; }
+.locality-choices input:focus-visible + span { outline: 3px solid #3065a6; outline-offset: 1px; }
+.locality-choices input:checked + span { background: var(--forest); color: #fff; }
+.locality-explain { font-weight: 600; }
+.locality-question textarea { min-height: 112px; padding: 10px; border-color: #a9b6aa; border-radius: 8px; }
+#draft-note { margin-top: 10px; }
 .locality-previous { margin-top: 12px; }
 .locality-previous p { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 660px) {
-  .access-scene, .single-program { grid-template-columns: minmax(0, 1fr); }
+  .access-scene, .single-program, .locality-grid { grid-template-columns: minmax(0, 1fr); }
   #watch .shorts { align-self: start; }
+}
+@media (min-width: 661px) and (max-width: 960px) {
+  .locality-question legend { min-height: 2.52em; }
 }
 @media (prefers-reduced-motion: reduce) {
   .memory-cells [data-active] { animation: none; }
