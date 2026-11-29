@@ -140,6 +140,26 @@ function buildTraceEditor(editor, trace, onChange) {
   return slots;
 }
 
+function traceProblem(trace) {
+  const end = trace.indexOf(endCard);
+  if (end === -1) return { message: "Place End of program after the last predicted access." };
+  const gap = trace.slice(0, end).indexOf(null);
+  if (gap !== -1) return { message: "Fill the empty slots before End of program.", slot: gap };
+  const extra = trace.findIndex((card, index) => index > end && card);
+  if (extra !== -1) return { message: "Clear any cards after End of program.", slot: extra };
+  return null;
+}
+
+function validateTrace(trace, editor, slots, feedback) {
+  const problem = traceProblem(trace);
+  feedback.hidden = !problem;
+  if (!problem) return true;
+  feedback.textContent = problem.message;
+  const control = problem.slot === undefined ? editor.querySelector(".trace-end") : slots[problem.slot];
+  control.focus();
+  return false;
+}
+
 function setupDrafts() {
   const form = document.getElementById("trace-form");
   const simulator = document.getElementById("access-sim");
@@ -147,9 +167,14 @@ function setupDrafts() {
   const explain = document.getElementById("explain");
   const questions = [...explain.querySelectorAll(".locality-question")];
   const feedback = document.getElementById("trace-feedback");
+  const revision = document.getElementById("trace-revision");
+  const revisionForm = document.getElementById("revised-trace-form");
+  const revisedEditor = document.getElementById("revised-trace");
+  const revisionFeedback = document.getElementById("revision-feedback");
   const key = "cache-lab:accesses:v3";
   const editor = document.getElementById("predicted-trace");
   let opened = false;
+  let storageAvailable = true;
   let draft;
 
   function showSimulator() {
@@ -159,6 +184,7 @@ function setupDrafts() {
   }
 
   function reportStorageUnavailable() {
+    storageAvailable = false;
     document.getElementById("draft-note").textContent = "Drafts are kept while this page is open.";
   }
 
@@ -171,7 +197,8 @@ function setupDrafts() {
           explanation: question.querySelector("textarea").value,
         },
       ]));
-      localStorage.setItem(key, JSON.stringify({ trace, responses, explanation: draft?.explanation, opened }));
+      const revised = { choice: revisionChoice(), trace: revisedTrace, saved: revisionSaved };
+      localStorage.setItem(key, JSON.stringify({ trace, responses, explanation: draft?.explanation, opened, simulationFinished, revision: revised }));
     } catch {
       reportStorageUnavailable();
     }
@@ -209,41 +236,71 @@ function setupDrafts() {
     previous.hidden = false;
   }
   const trace = normaliseTrace(draft?.trace);
+  const revisedTrace = normaliseTrace(draft?.revision?.trace);
+  let simulationFinished = Boolean(draft?.simulationFinished);
+  let revisionSaved = Boolean(draft?.revision?.saved);
   const slots = buildTraceEditor(editor, trace, () => {
     feedback.hidden = true;
     save();
   });
 
-  function checkTrace() {
-    const end = trace.indexOf(endCard);
-    if (end === -1) return { message: "Place End of program after the last predicted access.", control: editor.querySelector(".trace-end") };
-    const gap = trace.slice(0, end).indexOf(null);
-    if (gap !== -1) return { message: "Fill the empty slots before End of program.", control: slots[gap] };
-    const extra = trace.findIndex((card, index) => index > end && card);
-    if (extra !== -1) return { message: "Clear any cards after End of program.", control: slots[extra] };
+  if (draft?.opened && !traceProblem(trace)) showSimulator();
+
+  const revisedSlots = buildTraceEditor(revisedEditor, revisedTrace, () => {
+    revisionSaved = false;
+    revisionFeedback.hidden = true;
+    save();
+  });
+  const revisionChoice = () => revision.querySelector("input:checked")?.value ?? "";
+
+  function updateRevision() {
+    revision.hidden = !simulationFinished;
+    revisionForm.hidden = revisionChoice() !== "yes";
+    revisionFeedback.hidden = !revisionSaved;
+    if (revisionSaved) {
+      revisionFeedback.textContent = storageAvailable
+        ? "Revised trace saved in this browser."
+        : "Revised trace kept while this page is open.";
+    }
   }
 
-  if (draft?.opened && !checkTrace()) showSimulator();
+  for (const input of revision.querySelectorAll("input")) {
+    input.checked = input.value === draft?.revision?.choice;
+  }
+  updateRevision();
+
+  revision.addEventListener("change", (event) => {
+    if (event.target.name !== "revise-trace") return;
+    updateRevision();
+    save();
+  });
+  revisionForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!validateTrace(revisedTrace, revisedEditor, revisedSlots, revisionFeedback)) return;
+    revisionSaved = true;
+    save();
+    updateRevision();
+  });
 
   explain.addEventListener("input", save);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const problem = checkTrace();
-    if (problem) {
-      feedback.hidden = false;
-      feedback.textContent = problem.message;
-      problem.control.focus();
-      return;
-    }
-    feedback.hidden = true;
+    if (!validateTrace(trace, editor, slots, feedback)) return;
     showSimulator();
     save();
     document.getElementById("verify").scrollIntoView({ block: "start" });
     document.getElementById("verify-title").focus({ preventScroll: true });
   });
+
+  return () => {
+    if (simulationFinished) return;
+    simulationFinished = true;
+    updateRevision();
+    save();
+  };
 }
 
-function setupStepper() {
+function setupStepper(onComplete) {
   const byId = (id) => document.getElementById(id);
   const play = byId("access-play");
   const next = byId("access-next");
@@ -294,7 +351,10 @@ function setupStepper() {
       `<tr><td>${index + 1}</td><td>${op.iteration}</td><td>${op.kind.toUpperCase()}</td><td><code>${op.array}[${op.index}]</code></td><td><code>${memoryAddress(op.array, op.index)}</code></td><td>${op.value}</td></tr>`
     ).join("");
 
-    if (finished) stopPlaying();
+    if (finished) {
+      stopPlaying();
+      onComplete();
+    }
     next.disabled = finished;
     play.disabled = finished;
   }
@@ -326,6 +386,5 @@ function setupStepper() {
 }
 
 if (typeof document !== "undefined") {
-  setupDrafts();
-  setupStepper();
+  setupStepper(setupDrafts());
 }

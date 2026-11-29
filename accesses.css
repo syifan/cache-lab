@@ -149,6 +149,10 @@ section { scroll-margin-top: 12px; }
 .locality-explain { font-weight: 600; }
 .locality-question textarea { min-height: 112px; padding: 10px; border-color: #a9b6aa; border-radius: 8px; }
 #draft-note { margin-top: 10px; }
+.trace-revision { margin-top: 16px; }
+.trace-revision .locality-choices { margin-bottom: 0; }
+#revised-trace-form { max-width: 620px; margin-top: 16px; }
+#revised-trace-form > .trace-builder { margin-block: 10px; }
 .locality-previous { margin-top: 12px; }
 .locality-previous p { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 660px) {
@@ -156,7 +160,7 @@ section { scroll-margin-top: 12px; }
   #watch .shorts { align-self: start; }
 }
 @media (min-width: 661px) and (max-width: 960px) {
-  .locality-question legend { min-height: 2.52em; }
+  .locality-grid legend { min-height: 2.52em; }
 }
 @media (prefers-reduced-motion: reduce) {
   .memory-cells [data-active] { animation: none; }

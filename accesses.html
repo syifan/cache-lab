@@ -6,9 +6,9 @@
   <meta name="description" content="Trace a short loop to discover how array accesses relate to locality.">
   <title>Cache Lab · Trace memory accesses</title>
   <link rel="stylesheet" href="./style.css?v=2">
-  <link rel="stylesheet" href="./accesses.css?v=5">
+  <link rel="stylesheet" href="./accesses.css?v=6">
   <script src="./lab.js?v=4" defer></script>
-  <script src="./accesses.js?v=4" defer></script>
+  <script src="./accesses.js?v=5" defer></script>
 </head>
 <body>
 <header class="hero lesson-hero">
@@ -126,6 +126,22 @@
             </table>
           </div>
         </details>
+      </div>
+
+      <div class="locality-card trace-revision" id="trace-revision" hidden>
+        <fieldset class="locality-question">
+          <legend>Do you want to change your trace?</legend>
+          <div class="locality-choices">
+            <label><input type="radio" name="revise-trace" value="yes"><span>Yes</span></label>
+            <label><input type="radio" name="revise-trace" value="no"><span>No</span></label>
+          </div>
+        </fieldset>
+        <form id="revised-trace-form" hidden>
+          <p>Build a new trace and mark its end. Your first prediction stays above.</p>
+          <div id="revised-trace" class="trace-builder" role="group" aria-label="Revised load/store trace"></div>
+          <button class="primary" type="submit">Save revised trace</button>
+          <p id="revision-feedback" class="geometry" role="status" hidden></p>
+        </form>
       </div>
     </div>
   </section>
