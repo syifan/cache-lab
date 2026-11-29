@@ -144,7 +144,8 @@ function setupDrafts() {
   const form = document.getElementById("trace-form");
   const simulator = document.getElementById("access-sim");
   const locked = document.getElementById("sim-locked");
-  const answer = document.getElementById("locality-answer");
+  const explain = document.getElementById("explain");
+  const questions = [...explain.querySelectorAll(".locality-question")];
   const feedback = document.getElementById("trace-feedback");
   const key = "cache-lab:accesses:v3";
   const editor = document.getElementById("predicted-trace");
@@ -163,7 +164,14 @@ function setupDrafts() {
 
   function save() {
     try {
-      localStorage.setItem(key, JSON.stringify({ trace, explanation: answer.value, opened }));
+      const responses = Object.fromEntries(questions.map((question) => [
+        question.dataset.locality,
+        {
+          choice: question.querySelector("input:checked")?.value ?? "",
+          explanation: question.querySelector("textarea").value,
+        },
+      ]));
+      localStorage.setItem(key, JSON.stringify({ trace, responses, explanation: draft?.explanation, opened }));
     } catch {
       reportStorageUnavailable();
     }
@@ -189,7 +197,17 @@ function setupDrafts() {
     reportStorageUnavailable();
   }
 
-  answer.value = draft?.explanation ?? "";
+  for (const question of questions) {
+    const response = draft?.responses?.[question.dataset.locality];
+    if (!response) continue;
+    for (const choice of question.querySelectorAll("input")) choice.checked = choice.value === response.choice;
+    question.querySelector("textarea").value = response.explanation ?? "";
+  }
+  if (draft?.explanation) {
+    const previous = document.getElementById("previous-locality");
+    previous.querySelector("p").textContent = draft.explanation;
+    previous.hidden = false;
+  }
   const trace = normaliseTrace(draft?.trace);
   const slots = buildTraceEditor(editor, trace, () => {
     feedback.hidden = true;
@@ -207,7 +225,7 @@ function setupDrafts() {
 
   if (draft?.opened && !checkTrace()) showSimulator();
 
-  answer.addEventListener("input", save);
+  explain.addEventListener("input", save);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const problem = checkTrace();

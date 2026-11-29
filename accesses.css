@@ -100,7 +100,31 @@ section { scroll-margin-top: 12px; }
 .access-trace table { width: 100%; border-collapse: collapse; margin-top: 7px; font-size: .88rem; }
 .access-trace th, .access-trace td { text-align: left; padding: 5px 7px; border-bottom: 1px solid var(--line); }
 #access-events tr:last-child { background: #eef3eb; }
-#explain label { margin: 8px 0 6px; font-weight: 500; }
+.locality-question {
+  min-width: 0;
+  margin: 16px 0 0;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fffefa;
+}
+.locality-question legend { padding-inline: 5px; font-weight: 650; }
+.locality-choices { display: flex; gap: 8px; margin-bottom: 10px; }
+.locality-choices label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 66px;
+  padding: 7px 10px;
+  border: 1px solid #82988c;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.locality-choices label:has(input:checked) { background: #e5efdf; }
+.locality-choices input { accent-color: var(--forest); }
+.locality-explain { font-weight: 500; }
+.locality-previous { margin-top: 12px; }
+.locality-previous p { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 660px) {
   .access-scene, .single-program { grid-template-columns: minmax(0, 1fr); }
   #watch .shorts { align-self: start; }
