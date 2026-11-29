@@ -432,35 +432,6 @@ function setupStepper(onComplete) {
   return stopPlaying;
 }
 
-function setupLessonVideos() {
-  const video = document.getElementById("lesson-video");
-  const playlist = document.getElementById("lesson-playlist");
-  const youtube = document.getElementById("lesson-youtube");
-
-  playlist.addEventListener("click", (event) => {
-    const button = event.target.closest("button[data-clip]");
-    if (!button) return;
-
-    if (button.getAttribute("aria-pressed") !== "true") {
-      playlist.querySelector('[aria-pressed="true"]').setAttribute("aria-pressed", "false");
-      button.setAttribute("aria-pressed", "true");
-      const clip = button.dataset.clip;
-      video.poster = `./videos/${clip}.jpg`;
-      video.src = `./videos/${clip}.mp4`;
-      video.setAttribute("aria-label", button.querySelector(".lesson-video-title").textContent);
-      youtube.href = `https://www.youtube.com/shorts/${button.dataset.youtube}`;
-    }
-
-    const bounds = video.getBoundingClientRect();
-    if (bounds.top < 0 || bounds.bottom > window.innerHeight) {
-      video.scrollIntoView({ block: "start" });
-    }
-    video.play().catch(() => {
-      // Native controls remain available when the browser blocks playback.
-    });
-  });
-}
-
 if (typeof document !== "undefined") {
   setupLessonVideos();
   const simulationComplete = setupLesson(() => pauseSimulator());

@@ -1,0 +1,210 @@
+"use strict";
+
+const setCount = 2;
+const waysPerSet = 2;
+const lineBytes = 16;
+const arrayBase = 0x1000;
+const trace = [0, 8, 1, 16, 4, 8, 17].map((index, step) => ({
+  index,
+  number: step + 1,
+  address: arrayBase + 4 * index,
+}));
+const setChoices = [["0", "0"], ["1", "1"]];
+const resultChoices = [["hit", "Hit"], ["fill", "Fill"], ["evict", "Evict"]];
+const outcomeLabel = { hit: "Hit", fill: "Miss, fill", evict: "Miss, evict" };
+const hex = (value) => `0x${value.toString(16).toUpperCase()}`;
+const lineRange = (start) => `${hex(start)}–${hex(start + lineBytes - 1)}`;
+
+function decodeAddress(address) {
+  const line = Math.floor(address / lineBytes);
+  return {
+    start: line * lineBytes,
+    tag: Math.floor(line / setCount),
+    set: line % setCount,
+    offset: address % lineBytes,
+  };
+}
+
+function simulateSetTrace(loads) {
+  const cache = Array.from({ length: setCount }, () => Array(waysPerSet).fill(null));
+  return loads.map((load) => {
+    const mapping = decodeAddress(load.address);
+    const ways = cache[mapping.set];
+    let way = ways.findIndex((line) => line?.tag === mapping.tag);
+    let result = "hit";
+    let evicted = null;
+    if (way < 0) {
+      way = ways.indexOf(null);
+      result = "fill";
+      if (way < 0) {
+        way = ways.reduce((oldest, line, index) => line.usedAt < ways[oldest].usedAt ? index : oldest, 0);
+        evicted = ways[way];
+        result = "evict";
+      }
+    }
+    ways[way] = { start: mapping.start, tag: mapping.tag, usedAt: load.number };
+    return { ...load, ...mapping, way, result, evicted, contents: cache.map((slots) => slots.slice()) };
+  });
+}
+
+function rowChoices(kind, number, options) {
+  const label = kind === "set" ? "Predicted set" : "Predicted result";
+  return `<div class="locality-choices set-options" data-options="${kind}" role="group" aria-label="${label} for load ${number}">
+    ${options.map(([value, title], index) => `<label><input type="radio" name="${kind}-${number}" data-choice="${kind}" value="${value}"${index === 0 ? " required" : ""}><span>${title}</span></label>`).join("")}
+  </div>`;
+}
+
+function loadCell(load) {
+  return `<span class="set-load-number">${load.number}</span> <code>a[${load.index}]</code><small>${hex(load.address)}</small>`;
+}
+
+function renderCache(contents, latest) {
+  return contents.map((ways, set) => `
+    <article class="set-bank"${latest?.set === set ? ' data-selected="true"' : ""}>
+      <h3>Set ${set}</h3>
+      <div class="set-ways">
+        ${ways.map((line, way) => `
+          <div class="set-way"${latest?.set === set && latest.way === way ? ` data-outcome="${latest.result}"` : ""}>
+            <strong>Way ${way}</strong>
+            ${line ? `<code>${lineRange(line.start)}</code><small>Tag ${hex(line.tag)} · Last used on load ${line.usedAt}</small>` : "<small>Empty</small>"}
+          </div>`).join("")}
+      </div>
+    </article>`).join("");
+}
+
+function accessExplanation(step) {
+  if (step.result === "hit") return `Hit. Tag ${hex(step.tag)} matches Way ${step.way} in Set ${step.set}.`;
+  if (step.result === "fill") return `Miss. Memory supplies ${lineRange(step.start)} to an empty way in Set ${step.set}.`;
+  const otherSet = 1 - step.set;
+  const empty = step.contents[otherSet].filter((line) => line === null).length;
+  const remaining = empty ? ` Set ${otherSet} still has ${empty} empty ${empty === 1 ? "way" : "ways"}.` : "";
+  return `Miss with eviction. Set ${step.set} is full. Way ${step.way} replaces ${lineRange(step.evicted.start)}, last used on load ${step.evicted.usedAt}.${remaining}`;
+}
+
+function setupSetLesson() {
+  const byId = (id) => document.getElementById(id);
+  const key = "cache-lab:sets:v1";
+  const form = byId("set-prediction");
+  const predictions = byId("set-predictions");
+  const note = byId("set-prediction-note");
+  const next = byId("set-next");
+  const steps = simulateSetTrace(trace);
+  const emptyCache = Array.from({ length: setCount }, () => Array(waysPerSet).fill(null));
+  let draft;
+  let canSave = true;
+  let position = 0;
+
+  try {
+    draft = JSON.parse(localStorage.getItem(key));
+  } catch {
+    canSave = false;
+  }
+  const answers = trace.map((_, index) => {
+    const saved = draft?.answers?.[index];
+    return {
+      set: setChoices.some(([value]) => value === saved?.set) ? saved.set : "",
+      result: resultChoices.some(([value]) => value === saved?.result) ? saved.result : "",
+    };
+  });
+  let locked = Boolean(draft?.locked) && answers.every(({ set, result }) => set && result);
+
+  function renderNote() {
+    note.textContent = locked ? "Your first prediction is read-only." : "Your prediction becomes read-only when you continue.";
+    if (!canSave) note.textContent += " Your choices are kept while this page is open.";
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(key, JSON.stringify({ answers, locked }));
+    } catch {
+      canSave = false;
+      renderNote();
+    }
+  }
+
+  const flow = setupLessonSteps((step) => {
+    if (step === "watch") byId("lesson-video").pause();
+  });
+  byId("set-program").textContent = ["int sum = 0;", ...trace.map(({ index }) => `sum += a[${index}];`)].join("\n");
+  predictions.innerHTML = trace.map((load, index) => `
+    <tr data-row="${index}">
+      <th scope="row">${loadCell(load)}</th>
+      <td>${rowChoices("set", load.number, setChoices)}</td>
+      <td>${rowChoices("result", load.number, resultChoices)}</td>
+    </tr>`).join("");
+
+  function renderPrediction() {
+    for (const row of predictions.rows) {
+      const answer = answers[Number(row.dataset.row)];
+      for (const input of row.querySelectorAll("input")) {
+        input.checked = answer[input.dataset.choice] === input.value;
+        input.disabled = locked;
+      }
+    }
+    renderNote();
+  }
+
+  predictions.addEventListener("change", (event) => {
+    const input = event.target;
+    if (locked || !input.matches("input:checked")) return;
+    answers[Number(input.closest("tr").dataset.row)][input.dataset.choice] = input.value;
+    save();
+  });
+  byId("next-predict").addEventListener("click", () => flow.next("predict"));
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    locked = true;
+    renderPrediction();
+    save();
+    flow.next("simulation");
+  });
+
+  function renderSimulation() {
+    const completed = steps.slice(0, position);
+    const latest = completed.at(-1);
+    const finished = position === steps.length;
+    byId("set-progress").textContent = `${position} of ${steps.length} loads`;
+    byId("set-current-load").textContent = latest ? `Load ${latest.number} · a[${latest.index}] at ${hex(latest.address)}` : "";
+    byId("set-tag").textContent = latest ? hex(latest.tag) : "—";
+    byId("set-index").textContent = latest?.set ?? "—";
+    byId("set-offset").textContent = latest?.offset ?? "—";
+    byId("set-status").textContent = latest ? accessExplanation(latest) : "L1 is empty. Choose Next load to begin.";
+    byId("set-cache").innerHTML = renderCache(latest?.contents ?? emptyCache, latest);
+    byId("set-recorded").innerHTML = completed.map((step, index) => {
+      const answer = answers[index];
+      return `<tr><th scope="row">${loadCell(step)}</th><td>Set ${answer.set}<small>${outcomeLabel[answer.result]}</small></td>
+        <td>Set ${step.set}<small class="set-observed" data-outcome="${step.result}">${outcomeLabel[step.result]}</small></td></tr>`;
+    }).join("");
+    const summary = byId("set-result");
+    summary.hidden = !finished;
+    if (finished) {
+      const hits = completed.filter(({ result }) => result === "hit").length;
+      const evictions = completed.filter(({ result }) => result === "evict").length;
+      const firstEviction = completed.find((step) => step.evicted);
+      const reload = firstEviction && completed.find((step) => step.number > firstEviction.number && step.start === firstEviction.evicted.start);
+      summary.textContent = `${hits} hits, ${completed.length - hits} misses, and ${evictions} evictions.`;
+      if (reload) {
+        summary.textContent += ` Load ${reload.number} is a conflict miss. It needs a line evicted by load ${firstEviction.number}, even though the cache still had space in the other set.`;
+      }
+    }
+    next.disabled = finished;
+  }
+
+  next.addEventListener("click", () => {
+    if (position < steps.length) position++;
+    renderSimulation();
+  });
+  byId("set-reset").addEventListener("click", () => {
+    position = 0;
+    renderSimulation();
+    next.focus();
+  });
+
+  renderPrediction();
+  renderSimulation();
+}
+
+if (typeof document !== "undefined") {
+  setupLessonVideos();
+  setupSetLesson();
+}

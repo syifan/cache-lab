@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Predict cache set mappings and step through evictions in a two-way L1 cache.">
+  <title>Cache Lab · Find the cache conflict</title>
+  <link rel="stylesheet" href="./style.css?v=2">
+  <link rel="stylesheet" href="./accesses.css?v=14">
+  <link rel="stylesheet" href="./cache-sets.css?v=1">
+  <script src="./lesson-steps.js?v=3" defer></script>
+  <script src="./cache-sets.js?v=1" defer></script>
+</head>
+<body>
+<header class="hero lesson-hero">
+  <div class="wrap lesson-heading">
+    <p class="eyebrow">CACHE LAB</p>
+    <h1>Find the cache conflict.</h1>
+    <p>Can one cache set run out of room while another is empty?</p>
+  </div>
+  <div class="wrap lesson-navigation">
+    <nav class="lesson-sections" aria-label="Lab sections">
+      <ol>
+        <li><a class="lesson-section" href="./accesses.html">
+          <span class="lesson-section-label">Section 1</span>
+          <span class="lesson-section-topic">Locality</span>
+        </a></li>
+        <li><a class="lesson-section" href="./cache-lines.html">
+          <span class="lesson-section-label">Section 2</span>
+          <span class="lesson-section-topic">Cache lines</span>
+        </a></li>
+        <li><div class="lesson-section" aria-current="page">
+          <span class="lesson-section-label">Section 3</span>
+          <span class="lesson-section-topic">Cache sets</span>
+        </div></li>
+      </ol>
+    </nav>
+    <nav class="lesson-progress" aria-label="Section 3 steps">
+      <ol class="lesson-steps">
+        <li><a data-step="watch" href="#watch" aria-current="step">Watch</a></li>
+        <li><a data-step="predict">Predict</a></li>
+        <li><a data-step="simulation">Simulation</a></li>
+      </ol>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <section id="watch" aria-labelledby="watch-title">
+    <h2 id="watch-title" tabindex="-1">Watch videos 5 and 6</h2>
+    <p>Look for the part of the address that chooses a set, then see what the cache checks inside that set.</p>
+    <div class="lesson-watch">
+      <figure class="lesson-player">
+        <video id="lesson-video" src="./videos/cache-ways.mp4" poster="./videos/cache-ways.jpg" aria-label="What is set-associative cache?" width="720" height="1280" controls playsinline preload="none"></video>
+        <figcaption><a id="lesson-youtube" href="https://www.youtube.com/shorts/4sF7EEyRUFo">Watch on YouTube ↗</a></figcaption>
+      </figure>
+      <div class="lesson-chapters">
+        <ol id="lesson-playlist" aria-label="Cache videos in order" start="5">
+          <li><button type="button" data-clip="cache-ways" data-youtube="4sF7EEyRUFo" aria-pressed="true">
+            <span class="lesson-video-number" aria-hidden="true">5</span>
+            <img src="./videos/cache-ways.jpg" alt="" width="360" height="640">
+            <span class="lesson-video-title">What is set-associative cache?</span>
+          </button></li>
+          <li><button type="button" data-clip="cache-address" data-youtube="DOMaGMpXPnI" aria-pressed="false">
+            <span class="lesson-video-number" aria-hidden="true">6</span>
+            <img src="./videos/cache-address.jpg" alt="" width="360" height="640">
+            <span class="lesson-video-title">How does a cache find your data? Tag, index, offset</span>
+          </button></li>
+        </ol>
+        <button id="next-predict" class="primary lesson-next" type="button">Next: Predict the sets ↓</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="predict" aria-labelledby="predict-title" hidden>
+    <h2 id="predict-title" tabindex="-1">Predict the set and result of each load</h2>
+    <div class="set-problem">
+      <article class="code">
+        <h3>Load sequence</h3>
+        <pre><code id="set-program"></code></pre>
+      </article>
+      <div class="trace-memory-map">
+        <strong>Empty L1 · 2 sets · 2 ways per set · 16 B lines</strong>
+        <span><code>a[0]</code> starts at <code>0x1000</code>. Each integer is 4 bytes.</span>
+        <span>Divide the byte address by 16 and drop the remainder to get the line number. An even line number maps to <strong>Set 0</strong>, and an odd one maps to <strong>Set 1</strong>.</span>
+        <span>On a miss in a full set, replace the line in that set whose last access was longest ago. This is <strong>least recently used (LRU)</strong>.</span>
+      </div>
+    </div>
+    <form id="set-prediction" aria-describedby="set-outcome-key">
+      <p id="set-outcome-key"><strong>Hit</strong> means the line is already in its set. On a miss, pick <strong>Fill</strong> if a way is empty or <strong>Evict</strong> if a line has to leave.</p>
+      <div class="set-table trace-scroll">
+        <table aria-label="Predict the set and outcome for each load">
+          <thead><tr><th scope="col">Load</th><th scope="col">Set</th><th scope="col">Result</th></tr></thead>
+          <tbody id="set-predictions"></tbody>
+        </table>
+      </div>
+      <div class="lesson-actions">
+        <button class="primary" type="submit">Next: Simulation ↓</button>
+        <p id="set-prediction-note" class="geometry">Your prediction becomes read-only when you continue.</p>
+      </div>
+    </form>
+  </section>
+
+  <section id="simulation" aria-labelledby="simulation-title" hidden>
+    <h2 id="simulation-title" tabindex="-1">Simulation</h2>
+    <p>Step through one load at a time. Watch the address fields, the selected set, and what happens to its ways.</p>
+    <div class="access-workbench">
+      <div class="access-controls">
+        <div class="access-buttons">
+          <button id="set-next" class="primary" type="button">Next load</button>
+          <button id="set-reset" type="button">Reset</button>
+        </div>
+        <span class="set-progress" id="set-progress"></span>
+      </div>
+      <p id="set-current-load" class="set-current-load"></p>
+      <dl class="set-address-fields" aria-label="Address fields for the current load">
+        <div><dt>Tag</dt><dd id="set-tag">—</dd><small>Bits 5 and up</small></div>
+        <div><dt>Set index</dt><dd id="set-index">—</dd><small>Bit 4</small></div>
+        <div><dt>Byte offset</dt><dd id="set-offset">—</dd><small>Bits 3–0</small></div>
+      </dl>
+      <p id="set-status" class="set-status" role="status">L1 is empty. Choose Next load to begin.</p>
+      <div id="set-cache" class="set-cache" aria-label="L1 cache contents"></div>
+      <div class="set-table trace-scroll">
+        <table aria-label="Predicted and observed sets and results">
+          <thead><tr><th scope="col">Load</th><th scope="col">Your prediction</th><th scope="col">Simulator</th></tr></thead>
+          <tbody id="set-recorded"></tbody>
+        </table>
+      </div>
+      <p id="set-result" class="set-result" role="status" hidden></p>
+    </div>
+  </section>
+</main>
+</body>
+</html>
