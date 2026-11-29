@@ -1,20 +1,14 @@
 "use strict";
 
 const sourceValues = [7, 11, 5, 9];
-const sourceIndices = { a: [0, 1, 2, 3], b: [0, 0, 0, 0] };
-
-function getMemoryOperations(program) {
-  return sourceIndices[program].flatMap((sourceIndex, iteration) => {
-    const value = sourceValues[sourceIndex];
-    return [
-      { kind: "load", array: "a", index: sourceIndex, iteration, value },
-      { kind: "store", array: "b", index: iteration, iteration, value },
-    ];
-  });
-}
+const memoryOperations = sourceValues.flatMap((value, iteration) => [
+  { kind: "load", array: "a", index: iteration, iteration, value },
+  { kind: "store", array: "b", index: iteration, iteration, value },
+]);
 
 const baseAddresses = { a: 0x1000, b: 0x2000 };
-const traceSize = 2 * sourceValues.length;
+const traceSize = 12;
+const endCard = "end";
 
 function memoryAddress(array, index) {
   return `0x${(baseAddresses[array] + 4 * index).toString(16).toUpperCase()}`;
@@ -23,9 +17,11 @@ function memoryAddress(array, index) {
 const traceCards = Object.fromEntries(["load", "store"].flatMap((kind) =>
   ["a", "b"].flatMap((array) => sourceValues.map((_, index) => {
     const element = `${array}[${index}]`;
-    return [`${kind} ${element}`, { kind, element, address: memoryAddress(array, index) }];
+    return [`${kind} ${element}`, { kind, element, address: memoryAddress(array, index), label: `${kind.toUpperCase()} ${element}` }];
   }))
 ));
+
+traceCards[endCard] = { kind: "end", label: "End of program" };
 
 function normaliseTrace(saved) {
   const cards = Array.isArray(saved) ? saved : [];
@@ -44,6 +40,7 @@ function buildTraceEditor(editor, trace, onChange) {
       `).join("");
     return `<p class="trace-kind">${kind === "load" ? "Load" : "Store"}</p><div class="trace-palette">${buttons}</div>`;
   }).join("") + `
+    <button type="button" class="trace-card trace-end" draggable="true" data-operation="end">End of program</button>
     <p class="trace-prediction" role="status"></p>
     <div class="trace-slots">${trace.map((_, index) => `<button type="button" class="trace-slot" data-slot="${index}"></button>`).join("")}</div>`;
 
@@ -52,10 +49,11 @@ function buildTraceEditor(editor, trace, onChange) {
   let drag;
 
   function render() {
-    status.textContent = `Predicted trace · ${trace.filter(Boolean).length} of ${traceSize}`;
+    const accesses = trace.filter((card) => card && card !== endCard).length;
+    status.textContent = `Predicted trace · ${accesses} ${accesses === 1 ? "access" : "accesses"}`;
     slots.forEach((slot, index) => {
       const card = traceCards[trace[index]];
-      const label = card ? `${card.kind.toUpperCase()} ${card.element}` : "Empty";
+      const label = card?.label ?? "Empty";
       slot.innerHTML = `<span>${index + 1}</span>${label}`;
       slot.setAttribute("aria-label", card ? `Step ${index + 1}: ${label}. Clear slot` : `Step ${index + 1}: empty`);
       slot.draggable = Boolean(card);
@@ -73,12 +71,18 @@ function buildTraceEditor(editor, trace, onChange) {
     const card = event.target.closest("[data-operation]");
     const slot = event.target.closest("[data-slot]");
     if (card) {
+      const operation = card.dataset.operation;
+      const existingEnd = trace.indexOf(endCard);
+      if (operation === endCard && existingEnd !== -1) {
+        slots[existingEnd].focus();
+        return;
+      }
       const open = trace.indexOf(null);
       if (open === -1) {
         status.textContent = "Trace is full. Clear a slot to add another card.";
         return;
       }
-      trace[open] = card.dataset.operation;
+      trace[open] = operation;
     } else if (slot && trace[Number(slot.dataset.slot)]) {
       trace[Number(slot.dataset.slot)] = null;
     } else {
@@ -116,7 +120,12 @@ function buildTraceEditor(editor, trace, onChange) {
     if (!drag || !slot) return;
     event.preventDefault();
     const target = Number(slot.dataset.slot);
-    if (drag.source !== null) trace[drag.source] = trace[target];
+    if (drag.source !== null) {
+      trace[drag.source] = trace[target];
+    } else if (drag.operation === endCard) {
+      const existingEnd = trace.indexOf(endCard);
+      if (existingEnd !== -1) trace[existingEnd] = trace[target];
+    }
     trace[target] = drag.operation;
     delete slot.dataset.over;
     update();
@@ -137,8 +146,8 @@ function setupDrafts() {
   const locked = document.getElementById("sim-locked");
   const answer = document.getElementById("locality-answer");
   const feedback = document.getElementById("trace-feedback");
-  const key = "cache-lab:accesses:v2";
-  const traces = {};
+  const key = "cache-lab:accesses:v3";
+  const editor = document.getElementById("predicted-trace");
   let opened = false;
   let draft;
 
@@ -154,7 +163,7 @@ function setupDrafts() {
 
   function save() {
     try {
-      localStorage.setItem(key, JSON.stringify({ traces, explanation: answer.value, opened }));
+      localStorage.setItem(key, JSON.stringify({ trace, explanation: answer.value, opened }));
     } catch {
       reportStorageUnavailable();
     }
@@ -163,12 +172,17 @@ function setupDrafts() {
   try {
     draft = JSON.parse(localStorage.getItem(key));
     if (!draft) {
-      const previous = JSON.parse(localStorage.getItem("cache-lab:accesses:v1"));
-      if (Array.isArray(previous?.answers)) {
-        const parse = (text) => [...String(text ?? "").matchAll(/\b(load\s+[ab]\[\d\]|store\s+[ab]\[\d\])/gi)]
-          .map(([card]) => card.toLowerCase().replace(/\s+/, " "));
-        const [oldA, oldB, explanation] = previous.answers;
-        draft = { traces: { a: parse(oldA), b: parse(oldB) }, explanation, opened: previous.opened };
+      const previous = JSON.parse(localStorage.getItem("cache-lab:accesses:v2"));
+      if (previous) {
+        draft = { trace: previous.traces?.a, explanation: previous.explanation };
+      } else {
+        const oldest = JSON.parse(localStorage.getItem("cache-lab:accesses:v1"));
+        if (Array.isArray(oldest?.answers)) {
+          const [text, , explanation] = oldest.answers;
+          const trace = [...String(text ?? "").matchAll(/\b(?:load|store)\s+[ab]\[\d\]/gi)]
+            .map(([card]) => card.toLowerCase().replace(/\s+/, " "));
+          draft = { trace, explanation };
+        }
       }
     }
   } catch {
@@ -176,25 +190,31 @@ function setupDrafts() {
   }
 
   answer.value = draft?.explanation ?? "";
-  const slots = {};
-  for (const program of ["a", "b"]) {
-    traces[program] = normaliseTrace(draft?.traces?.[program]);
-    slots[program] = buildTraceEditor(document.getElementById(`trace-${program}`), traces[program], () => {
-      feedback.hidden = true;
-      save();
-    });
+  const trace = normaliseTrace(draft?.trace);
+  const slots = buildTraceEditor(editor, trace, () => {
+    feedback.hidden = true;
+    save();
+  });
+
+  function checkTrace() {
+    const end = trace.indexOf(endCard);
+    if (end === -1) return { message: "Place End of program after the last predicted access.", control: editor.querySelector(".trace-end") };
+    const gap = trace.slice(0, end).indexOf(null);
+    if (gap !== -1) return { message: "Fill the empty slots before End of program.", control: slots[gap] };
+    const extra = trace.findIndex((card, index) => index > end && card);
+    if (extra !== -1) return { message: "Clear any cards after End of program.", control: slots[extra] };
   }
-  const firstIncomplete = () => ["a", "b"].find((program) => traces[program].includes(null));
-  if (draft?.opened && !firstIncomplete()) showSimulator();
+
+  if (draft?.opened && !checkTrace()) showSimulator();
 
   answer.addEventListener("input", save);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const incomplete = firstIncomplete();
-    if (incomplete) {
+    const problem = checkTrace();
+    if (problem) {
       feedback.hidden = false;
-      feedback.textContent = `Fill all eight trace slots for Program ${incomplete.toUpperCase()} first.`;
-      slots[incomplete][traces[incomplete].indexOf(null)].focus();
+      feedback.textContent = problem.message;
+      problem.control.focus();
       return;
     }
     feedback.hidden = true;
@@ -207,13 +227,12 @@ function setupDrafts() {
 
 function setupStepper() {
   const byId = (id) => document.getElementById(id);
-  const program = byId("program-select");
   const play = byId("access-play");
   const next = byId("access-next");
   const history = byId("access-events");
   const loadExpression = byId("read-expression");
   const storeExpression = byId("write-expression");
-  const positions = { a: 0, b: 0 };
+  let position = 0;
   let timer;
 
   function stopPlaying() {
@@ -231,16 +250,14 @@ function setupStepper() {
   }
 
   function render() {
-    const selected = program.value;
-    const operations = getMemoryOperations(selected);
-    const completed = operations.slice(0, positions[selected]);
+    const completed = memoryOperations.slice(0, position);
+    const finished = completed.length === memoryOperations.length;
     const current = completed.at(-1);
     const output = Array(4).fill(null);
     for (const op of completed) {
       if (op.kind === "store") output[op.index] = op.value;
     }
 
-    loadExpression.textContent = selected === "a" ? "a[i]" : "a[0]";
     loadExpression.dataset.active = current?.kind === "load" ? "load" : "";
     storeExpression.dataset.active = current?.kind === "store" ? "store" : "";
     renderCells(byId("source-cells"), "a", sourceValues, current);
@@ -253,27 +270,22 @@ function setupStepper() {
         ? `i = ${current.iteration}. Load ${element} and read the value ${current.value}.`
         : `i = ${current.iteration}. Store the value ${current.value} in ${element}.`;
     }
-    byId("access-status").textContent = status;
-    byId("access-progress").textContent = `${completed.length} of ${operations.length} accesses`;
+    byId("access-status").textContent = finished ? `${status} End of program.` : status;
+    byId("access-progress").textContent = `${completed.length} of ${memoryOperations.length} accesses`;
     history.innerHTML = completed.map((op, index) =>
       `<tr><td>${index + 1}</td><td>${op.iteration}</td><td>${op.kind.toUpperCase()}</td><td><code>${op.array}[${op.index}]</code></td><td><code>${memoryAddress(op.array, op.index)}</code></td><td>${op.value}</td></tr>`
     ).join("");
 
-    const finished = completed.length === operations.length;
     if (finished) stopPlaying();
     next.disabled = finished;
     play.disabled = finished;
   }
 
   function advance() {
-    positions[program.value]++;
+    position++;
     render();
   }
 
-  program.addEventListener("change", () => {
-    stopPlaying();
-    render();
-  });
   next.addEventListener("click", () => {
     stopPlaying();
     advance();
@@ -289,7 +301,7 @@ function setupStepper() {
   });
   byId("access-reset").addEventListener("click", () => {
     stopPlaying();
-    positions[program.value] = 0;
+    position = 0;
     render();
   });
   render();

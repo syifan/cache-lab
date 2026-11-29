@@ -6,6 +6,13 @@
 section { scroll-margin-top: 12px; }
 #watch .shorts { align-self: center; }
 #trace-form > button { margin-top: 17px; }
+.single-program {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  gap: 16px;
+  align-items: start;
+  margin-top: 14px;
+}
 .trace-memory-map {
   display: grid;
   gap: 3px;
@@ -17,7 +24,6 @@ section { scroll-margin-top: 12px; }
 }
 .trace-builder {
   padding: 12px;
-  margin-top: 10px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: #fffefa;
@@ -27,7 +33,9 @@ section { scroll-margin-top: 12px; }
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 5px;
 }
-.trace-palette + .trace-kind, .trace-slots, .trace-prediction { margin-top: 10px; }
+.trace-palette + .trace-kind, .trace-slots, .trace-prediction, .trace-end { margin-top: 10px; }
+.trace-end { padding-inline: 12px; }
+.trace-slot[data-kind="end"], .trace-end { background: #e7eddc; }
 .trace-kind, .trace-prediction { font-size: .88rem; font-weight: 650; }
 .trace-card, .trace-slot { min-width: 0; min-height: 44px; padding: 4px 2px; }
 .trace-card { cursor: grab; font-size: .85rem; }
@@ -46,7 +54,6 @@ section { scroll-margin-top: 12px; }
   background: #fffefa;
 }
 .access-controls { display: flex; align-items: end; flex-wrap: wrap; gap: 10px 18px; }
-.access-controls label { flex: 0 1 120px; }
 .access-buttons { display: flex; flex-wrap: wrap; gap: 7px; }
 #access-progress { color: var(--muted); font-size: .86rem; align-self: center; }
 .access-scene {
@@ -95,7 +102,7 @@ section { scroll-margin-top: 12px; }
 #access-events tr:last-child { background: #eef3eb; }
 #explain label { margin: 8px 0 6px; font-weight: 500; }
 @media (max-width: 660px) {
-  .access-scene { grid-template-columns: minmax(0, 1fr); }
+  .access-scene, .single-program { grid-template-columns: minmax(0, 1fr); }
   #watch .shorts { align-self: start; }
 }
 @media (prefers-reduced-motion: reduce) {
