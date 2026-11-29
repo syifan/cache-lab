@@ -64,6 +64,17 @@ section { scroll-margin-top: 12px; }
 .lesson-chapters .lesson-next { min-height: 44px; }
 #predicted-trace[data-locked] .trace-slot { opacity: 1; cursor: default; }
 #prediction-locked { margin-top: 14px; }
+.trace-reference {
+  margin-top: 14px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fffefa;
+}
+.trace-reference summary { cursor: pointer; font-size: .9rem; font-weight: 650; }
+.trace-reference-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+.trace-reference-pair h3 { font-size: .92rem; }
+.trace-reference pre { white-space: pre-wrap; }
 .single-program {
   display: grid;
   grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
@@ -217,7 +228,7 @@ section { scroll-margin-top: 12px; }
 @media (max-width: 660px) {
   .lesson-watch { grid-template-columns: minmax(0, 1fr); }
   .lesson-player { width: min(100%, 340px); justify-self: center; }
-  .access-scene, .single-program, .locality-grid { grid-template-columns: minmax(0, 1fr); }
+  .access-scene, .single-program, .locality-grid, .trace-reference-pair { grid-template-columns: minmax(0, 1fr); }
 }
 @media (min-width: 661px) and (max-width: 960px) {
   .locality-grid legend { min-height: 2.52em; }

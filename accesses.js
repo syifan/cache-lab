@@ -221,11 +221,9 @@ function setupLesson() {
   const trace = normaliseTrace(draft.trace);
   const revisedTrace = normaliseTrace(draft.revision?.trace);
   let simulationFinished = Boolean(draft.simulationFinished);
-  let reached = steps.indexOf(draft.step);
-  if (reached === -1) reached = draft.opened ? 2 : 0;
-  if (reached >= 2 && traceProblem(trace)) reached = 1;
-  if (reached >= 3 && !simulationFinished) reached = 2;
-  if (reached >= 4 && !draft.revision?.choice) reached = 3;
+  const previouslySubmitted = draft.predictionLocked || draft.opened || steps.indexOf(draft.step) >= 2;
+  let predictionLocked = Boolean(previouslySubmitted) && !traceProblem(trace);
+  let activeStep = "watch";
 
   const revisionChoice = () => revisionForm.querySelector('input[name="revise-trace"]:checked')?.value ?? "";
 
@@ -240,7 +238,7 @@ function setupLesson() {
       ]));
       const revision = { choice: revisionChoice(), trace: revisedTrace };
       localStorage.setItem(key, JSON.stringify({
-        step: steps[reached], trace, responses, explanation: draft.explanation, simulationFinished, revision,
+        predictionLocked, trace, responses, explanation: draft.explanation, simulationFinished, revision,
       }));
     } catch {
       reportStorageUnavailable();
@@ -268,24 +266,41 @@ function setupLesson() {
     save();
   });
 
-  function renderProgress() {
+  function renderStep() {
     steps.forEach((step, index) => {
-      byId(step).hidden = index > reached;
-      if (index === reached) badges[index].setAttribute("aria-current", "step");
+      const isCurrent = step === activeStep;
+      byId(step).hidden = !isCurrent;
+      if (isCurrent) badges[index].setAttribute("aria-current", "step");
       else badges[index].removeAttribute("aria-current");
     });
-    if (reached >= 2) {
-      prediction.lock();
-      byId("prediction-actions").hidden = true;
-      byId("prediction-locked").hidden = false;
+  }
+
+  function showPrediction() {
+    if (!predictionLocked) return;
+    prediction.lock();
+    byId("prediction-tip").hidden = true;
+    byId("prediction-locked").hidden = false;
+    const lines = trace.filter(Boolean).map((id, index) => {
+      const card = traceCards[id];
+      const address = card.address ? ` · ${card.address}` : "";
+      return `${index + 1}. ${card.label}${address}`;
+    });
+    for (const reference of document.querySelectorAll('[data-trace-reference="prediction"]')) {
+      reference.textContent = lines.join("\n");
     }
   }
 
+  const recorded = memoryOperations.map((op, index) =>
+    `${index + 1}. ${op.kind.toUpperCase()} ${op.array}[${op.index}] · ${memoryAddress(op.array, op.index)}`
+  ).join("\n");
+  for (const reference of document.querySelectorAll('[data-trace-reference="simulation"]')) {
+    reference.textContent = recorded;
+  }
+
   function continueTo(step) {
-    const index = steps.indexOf(step);
-    if (index > reached + 1) return;
-    reached = Math.max(reached, index);
-    renderProgress();
+    if (steps.indexOf(step) !== steps.indexOf(activeStep) + 1) return;
+    activeStep = step;
+    renderStep();
     save();
     byId(step).scrollIntoView({ block: "start" });
     byId(`${step}-title`).focus({ preventScroll: true });
@@ -311,13 +326,20 @@ function setupLesson() {
     });
   }
   updateRevisionEditor();
-  renderProgress();
+  renderStep();
+  showPrediction();
   if (simulationFinished) enableRevision();
 
-  byId("next-predict").addEventListener("click", () => continueTo("predict"));
+  byId("next-predict").addEventListener("click", () => {
+    byId("lesson-video").pause();
+    continueTo("predict");
+  });
   byId("trace-form").addEventListener("submit", (event) => {
     event.preventDefault();
-    if (reached !== 1 || !validateTrace(trace, predictionEditor, prediction.slots, predictionFeedback)) return;
+    if (activeStep !== "predict") return;
+    if (!predictionLocked && !validateTrace(trace, predictionEditor, prediction.slots, predictionFeedback)) return;
+    predictionLocked = true;
+    showPrediction();
     continueTo("verify");
   });
   byId("next-revise").addEventListener("click", () => {
@@ -326,7 +348,7 @@ function setupLesson() {
   revisionForm.addEventListener("submit", (event) => {
     event.preventDefault();
     const choice = revisionChoice();
-    if (reached < 3 || !choice) return;
+    if (activeStep !== "revise" || !choice) return;
     if (choice === "yes" && !validateTrace(revisedTrace, revisedEditor, revision.slots, revisionFeedback)) return;
     continueTo("explain");
   });

@@ -6,8 +6,8 @@
   <meta name="description" content="Trace a short loop to discover how array accesses relate to locality.">
   <title>Cache Lab · Trace memory accesses</title>
   <link rel="stylesheet" href="./style.css?v=2">
-  <link rel="stylesheet" href="./accesses.css?v=8">
-  <script src="./accesses.js?v=7" defer></script>
+  <link rel="stylesheet" href="./accesses.css?v=9">
+  <script src="./accesses.js?v=8" defer></script>
 </head>
 <body>
 <header class="hero lesson-hero">
@@ -81,10 +81,10 @@
       </div>
       <div class="lesson-actions" id="prediction-actions">
         <button id="next-verify" class="primary" type="submit">Next: Open the simulator ↓</button>
-        <p class="geometry">Your first trace becomes read-only when you continue.</p>
+        <p id="prediction-tip" class="geometry">Your first trace becomes read-only when you continue.</p>
         <p id="trace-feedback" class="geometry" role="status" hidden></p>
       </div>
-      <p id="prediction-locked" class="geometry" hidden>First prediction saved. You can build a separate revision after the simulation.</p>
+      <p id="prediction-locked" class="geometry" hidden>First prediction saved as read-only.</p>
     </form>
   </section>
 
@@ -92,6 +92,10 @@
     <h2 id="verify-title" tabindex="-1">Check your trace</h2>
     <div id="access-sim">
       <p>Step through one load or store at a time and compare the recorded trace with your prediction. The simulator shows the source-level array accesses in the order they occur in this exercise.</p>
+      <details class="trace-reference">
+        <summary>Your first prediction</summary>
+        <pre><code data-trace-reference="prediction"></code></pre>
+      </details>
       <div class="access-workbench">
         <div class="access-controls">
           <div class="access-buttons">
@@ -142,6 +146,13 @@
 
   <section id="revise" aria-labelledby="revise-title" hidden>
     <h2 id="revise-title" tabindex="-1">Review your prediction</h2>
+    <details class="trace-reference">
+      <summary>Your first prediction and the simulator trace</summary>
+      <div class="trace-reference-pair">
+        <div><h3>First prediction</h3><pre><code data-trace-reference="prediction"></code></pre></div>
+        <div><h3>Simulator trace</h3><pre><code data-trace-reference="simulation"></code></pre></div>
+      </div>
+    </details>
     <form class="locality-card trace-revision" id="revised-trace-form">
       <fieldset class="locality-question">
         <legend>Do you want to change your trace?</legend>
@@ -151,7 +162,7 @@
         </div>
       </fieldset>
       <div id="revision-editor" hidden>
-        <p>Build a new trace and mark its end. Your first prediction stays above.</p>
+        <p>Build a new trace and mark its end.</p>
         <div id="revised-trace" class="trace-builder" role="group" aria-label="Revised load/store trace"></div>
       </div>
       <div class="lesson-actions">
@@ -163,6 +174,10 @@
 
   <section id="explain" aria-labelledby="explain-title" hidden>
     <h2 id="explain-title" tabindex="-1">Explain the access patterns</h2>
+    <details class="trace-reference">
+      <summary>Simulator trace</summary>
+      <pre><code data-trace-reference="simulation"></code></pre>
+    </details>
     <div class="locality-grid">
       <div class="locality-card">
         <fieldset class="locality-question" data-locality="spatial">
