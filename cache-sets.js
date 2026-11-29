@@ -125,7 +125,7 @@ function setupMappingPractice(progress, saveProgress, onContinue) {
   const check = byId("practice-check-bits");
   const binary = byId("practice-binary");
   const setOptions = byId("practice-set-options");
-  const setChoice = byId("practice-set-id");
+  const setChoice = practice.elements.namedItem("practice-set-id");
   const setFeedback = byId("practice-set-feedback");
   const continueActions = byId("practice-continue");
   const next = byId("next-predict");
@@ -233,7 +233,7 @@ function setupMappingPractice(progress, saveProgress, onContinue) {
     delete bitFeedback.dataset.correct;
     saveProgress(progress);
     renderStep();
-    (stages[progress] ? bitTitle : setChoice).focus({ preventScroll: true });
+    (stages[progress] ? bitTitle : setChoice[0]).focus({ preventScroll: true });
   });
 
   function checkSetId() {
@@ -249,7 +249,7 @@ function setupMappingPractice(progress, saveProgress, onContinue) {
     return correct;
   }
 
-  setChoice.addEventListener("change", () => {
+  setOptions.addEventListener("change", () => {
     if (progress < stages.length) return;
     progress = stages.length + Number(checkSetId());
     saveProgress(progress);

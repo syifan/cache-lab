@@ -7,9 +7,9 @@
   <title>Cache Lab · Find the cache conflict</title>
   <link rel="stylesheet" href="./style.css?v=2">
   <link rel="stylesheet" href="./accesses.css?v=15">
-  <link rel="stylesheet" href="./cache-sets.css?v=6">
+  <link rel="stylesheet" href="./cache-sets.css?v=7">
   <script src="./lesson-steps.js?v=4" defer></script>
-  <script src="./cache-sets.js?v=7" defer></script>
+  <script src="./cache-sets.js?v=8" defer></script>
 </head>
 <body class="lesson-page" id="top">
 <header class="hero lesson-hero">
@@ -100,18 +100,17 @@
           <button id="practice-check-bits" class="primary set-check-bits" type="button" disabled>Check bits</button>
         </div>
         <div id="practice-binary" hidden></div>
-        <div id="practice-set-options" hidden>
-          <label for="practice-set-id">4. Which set ID does this address map to?</label>
-          <select id="practice-set-id" aria-describedby="practice-set-feedback">
-            <option value="">Choose a set ID</option>
-            <option value="0">Set 0</option>
-            <option value="1">Set 1</option>
-            <option value="2">Set 2</option>
-            <option value="12">Set 12</option>
-            <option value="131">Set 131</option>
-          </select>
+        <fieldset id="practice-set-options" class="locality-question" aria-describedby="practice-set-feedback" hidden>
+          <legend>4. Which set ID does this address map to?</legend>
+          <div class="locality-choices set-id-choices">
+            <label><input type="radio" name="practice-set-id" value="0"><span>Set 0</span></label>
+            <label><input type="radio" name="practice-set-id" value="1"><span>Set 1</span></label>
+            <label><input type="radio" name="practice-set-id" value="2"><span>Set 2</span></label>
+            <label><input type="radio" name="practice-set-id" value="12"><span>Set 12</span></label>
+            <label><input type="radio" name="practice-set-id" value="131"><span>Set 131</span></label>
+          </div>
           <p class="set-practice-feedback" id="practice-set-feedback" role="status"></p>
-        </div>
+        </fieldset>
         <div class="lesson-actions" id="practice-continue" hidden>
           <button id="next-predict" class="primary" type="submit" disabled>Next: Predict the sets ↓</button>
         </div>
