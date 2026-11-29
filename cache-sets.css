@@ -52,14 +52,38 @@
   text-align: center;
   white-space: pre;
 }
-.set-bit-group[data-address-field="tag"] { --bit-fill: #e4eff6; --bit-edge: #7398b0; --bit-ink: #34566f; }
-.set-bit-group[data-address-field="index"] { --bit-fill: #e5f1df; --bit-edge: #6f9869; --bit-ink: #365d37; }
-.set-bit-group[data-address-field="offset"] { --bit-fill: #fff1d8; --bit-edge: #b48a4c; --bit-ink: #79551e; }
+[data-address-field="tag"] { --bit-fill: #e4eff6; --bit-edge: #7398b0; --bit-ink: #34566f; }
+[data-address-field="index"] { --bit-fill: #e5f1df; --bit-edge: #6f9869; --bit-ink: #365d37; }
+[data-address-field="offset"] { --bit-fill: #fff1d8; --bit-edge: #b48a4c; --bit-ink: #79551e; }
 .set-worked-example ol { display: grid; gap: 10px; margin: 0; padding-inline-start: 21px; }
-.set-practice-form .locality-question + .locality-question { margin-top: 16px; }
-.set-practice-form .locality-question legend { margin-bottom: 7px; font-size: 1rem; }
-.set-practice-form .locality-choices { margin-bottom: 0; }
-.set-practice-feedback:not(:empty) { margin-top: 6px; color: #7c4f21; font-size: .88rem; }
+#practice-bit-title { margin: 10px 0 4px; font-size: 1rem; }
+.set-practice-instructions { color: var(--muted); font-size: .9rem; }
+.set-bit-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 9px; }
+.set-bit-nibble {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #f5f6f0;
+}
+.set-pick-bit {
+  min-width: 0;
+  min-height: 44px;
+  padding: 3px 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  outline-offset: -1px;
+}
+.set-pick-bit small, .set-pick-bit code { display: block; }
+.set-pick-bit small { color: var(--muted); font-size: .62rem; font-weight: 500; }
+.set-pick-bit code { font-size: .95rem; font-weight: 700; }
+.set-pick-bit[aria-pressed="true"] { background: var(--forest); color: white; }
+.set-pick-bit[aria-pressed="true"] small { color: #e1f2df; }
+.set-pick-bit[data-address-field] { background: var(--bit-fill); color: var(--bit-ink); opacity: 1; }
+.set-check-bits { margin-top: 10px; }
+.set-practice-feedback:not(:empty) { margin-top: 6px; color: var(--muted); font-size: .88rem; }
+.set-practice-feedback[data-correct="false"] { color: #7c4f21; }
 .set-practice-feedback[data-correct="true"] { color: #315a3c; }
 .set-problem {
   display: grid;

@@ -113,62 +113,151 @@ function accessExplanation(step) {
   return `Miss with eviction. Set ${step.set} is full. Way ${step.way} replaces ${lineRange(step.evicted.start)}, last used on load ${step.evicted.usedAt}.${remaining}`;
 }
 
-function setupMappingPractice(completed, onContinue) {
-  const practice = document.getElementById("set-practice");
-  const lineChoice = practice.elements.namedItem("practice-line");
-  const setChoice = practice.elements.namedItem("practice-set");
-  const setOptions = document.getElementById("practice-set-options");
-  const lineFeedback = document.getElementById("practice-line-feedback");
-  const setFeedback = document.getElementById("practice-set-feedback");
-  const worked = document.getElementById("worked-binary");
-  const binary = document.getElementById("practice-binary");
-  const next = document.getElementById("next-predict");
-  const address = Number(document.getElementById("practice-address").textContent);
-  const mapping = decodeAddress(address);
-  const line = hex(mapping.start / lineBytes);
-  const parity = mapping.set === 0 ? "even" : "odd";
-  const binaryNibbles = binaryAddress(address).match(/.{4}/g);
-  const binaryPrefix = binaryNibbles.slice(0, -1).join(" ");
-  const binaryOffset = binaryNibbles.at(-1);
-  worked.innerHTML = renderAddressFields(Number(document.getElementById("worked-address").textContent));
+function setupMappingPractice(progress, saveProgress, onContinue) {
+  const byId = (id) => document.getElementById(id);
+  const practice = byId("set-practice");
+  const picker = byId("practice-bit-picker");
+  const bitStep = byId("practice-bit-step");
+  const bitTitle = byId("practice-bit-title");
+  const bitPrompt = byId("practice-bit-prompt");
+  const bitFeedback = byId("practice-bit-feedback");
+  const check = byId("practice-check-bits");
+  const binary = byId("practice-binary");
+  const setOptions = byId("practice-set-options");
+  const setChoice = byId("practice-set-id");
+  const setFeedback = byId("practice-set-feedback");
+  const continueActions = byId("practice-continue");
+  const next = byId("next-predict");
+  const address = Number(byId("practice-address").textContent);
+  const { set } = decodeAddress(address);
+  const stages = [
+    {
+      field: "offset",
+      title: "Select the byte offset bits",
+      prompt: "Choose the two ends of the field that selects a byte within a 16 B line.",
+      high: 3,
+      low: 0,
+      hint: "A 16 B line needs four offset bits. Look for the four least significant bits.",
+    },
+    {
+      field: "index",
+      title: "Select the set index bit",
+      prompt: "Choose the single bit that selects one of the two cache sets.",
+      high: 4,
+      low: 4,
+      hint: "The set index is next to the offset on its higher-bit side.",
+    },
+    {
+      field: "tag",
+      title: "Select the tag bits",
+      prompt: "Choose the two ends of the field that identifies the line inside the selected set.",
+      high: 15,
+      low: 5,
+      hint: "The tag contains all the bits above the set index.",
+    },
+  ];
+  let selection = [];
 
-  function update() {
-    const lineCorrect = lineChoice.value === line;
-    const setCorrect = setChoice.value === String(mapping.set);
-    setOptions.hidden = !lineCorrect;
-    setOptions.disabled = !lineCorrect;
-    next.disabled = !lineCorrect || !setCorrect;
-    const offset = lineCorrect ? outlineBits("offset", binaryOffset, "Offset", "3–0") : binaryOffset;
-    const label = `Binary ${binaryPrefix} ${binaryOffset}.` + (lineCorrect ? " The last four bits are the byte offset." : "");
-    binary.innerHTML = lineCorrect && setCorrect
-      ? renderAddressFields(address)
-      : renderBinaryDiagram(`${binaryPrefix} ${offset}`, label);
-    lineFeedback.textContent = "";
-    if (lineChoice.value) {
-      lineFeedback.dataset.correct = lineCorrect;
-      lineFeedback.textContent = lineCorrect
-        ? `Yes. ${line} identifies the line. Now look at the bit just to the left of the highlighted offset.`
-        : `The final digit ${hex(mapping.offset).slice(2)} is the byte offset. Drop it and try again.`;
+  byId("worked-binary").innerHTML = renderAddressFields(Number(byId("worked-address").textContent));
+  binary.innerHTML = renderAddressFields(address);
+  picker.innerHTML = binaryAddress(address).match(/.{4}/g).map((nibble, group) =>
+    `<div class="set-bit-nibble">${[...nibble].map((digit, index) => {
+      const position = 15 - group * 4 - index;
+      return `<button type="button" class="set-pick-bit" data-bit="${position}" aria-label="Bit ${position}, value ${digit}" aria-pressed="false">
+        <small aria-hidden="true">${position}</small><code aria-hidden="true">${digit}</code>
+      </button>`;
+    }).join("")}</div>`
+  ).join("");
+  const buttons = [...picker.querySelectorAll("button")];
+
+  function renderStep() {
+    const stage = stages[progress];
+    bitStep.hidden = !stage;
+    binary.hidden = Boolean(stage);
+    setOptions.hidden = Boolean(stage);
+    continueActions.hidden = Boolean(stage);
+    next.disabled = Boolean(stage) || setChoice.value !== String(set);
+    if (!stage) return;
+
+    bitTitle.textContent = `${progress + 1}. ${stage.title}`;
+    bitPrompt.textContent = stage.prompt;
+    const picked = selection.length && [Math.max(...selection), Math.min(...selection)];
+    check.disabled = selection.length !== (stage.high === stage.low ? 1 : 2);
+    for (const button of buttons) {
+      const bit = Number(button.dataset.bit);
+      const mappedField = stages.slice(0, progress).find(({ high, low }) => low <= bit && bit <= high);
+      button.disabled = Boolean(mappedField);
+      if (mappedField) button.dataset.addressField = mappedField.field;
+      button.setAttribute("aria-pressed", Boolean(picked && picked[1] <= bit && bit <= picked[0]));
     }
+  }
+
+  picker.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-bit]");
+    const stage = stages[progress];
+    if (!button || button.disabled || !stage) return;
+    const bit = Number(button.dataset.bit);
+    selection = stage.high !== stage.low && selection.length === 1 ? [selection[0], bit] : [bit];
+    delete bitFeedback.dataset.correct;
+    bitFeedback.textContent = stage.high !== stage.low && selection.length === 1
+      ? `Bit ${bit} selected. Choose the other end of the field.`
+      : "";
+    renderStep();
+  });
+
+  picker.addEventListener("keydown", (event) => {
+    if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    const enabled = buttons.filter((button) => !button.disabled);
+    const position = enabled.indexOf(event.target);
+    const direction = event.key === "ArrowLeft" ? -1 : 1;
+    event.preventDefault();
+    enabled[position + direction]?.focus();
+  });
+
+  check.addEventListener("click", () => {
+    const stage = stages[progress];
+    if (!stage || check.disabled) return;
+    if (Math.max(...selection) !== stage.high || Math.min(...selection) !== stage.low) {
+      bitFeedback.dataset.correct = "false";
+      bitFeedback.textContent = stage.hint;
+      return;
+    }
+    progress++;
+    selection = [];
+    bitFeedback.textContent = "";
+    delete bitFeedback.dataset.correct;
+    saveProgress(progress);
+    renderStep();
+    (stages[progress] ? bitTitle : setChoice).focus({ preventScroll: true });
+  });
+
+  function checkSetId() {
+    const correct = setChoice.value === String(set);
+    setFeedback.dataset.correct = String(correct);
     setFeedback.textContent = "";
     if (setChoice.value) {
-      setFeedback.dataset.correct = setCorrect;
-      setFeedback.textContent = setCorrect
-        ? `Bit 4 is ${mapping.set}. This line maps to Set ${mapping.set}.`
-        : `The line number ends in ${line.at(-1)}, which is ${parity}. Which set takes ${parity} line numbers?`;
+      setFeedback.textContent = correct
+        ? `Bit 4 is ${set}, so this address maps to Set ${set}.`
+        : "Read the single bit outlined as Set. Use its binary value as the set ID.";
     }
+    next.disabled = !correct;
+    return correct;
   }
 
-  if (completed) {
-    lineChoice.value = line;
-    setChoice.value = String(mapping.set);
-  }
-  practice.addEventListener("change", update);
+  setChoice.addEventListener("change", () => {
+    if (progress < stages.length) return;
+    progress = stages.length + Number(checkSetId());
+    saveProgress(progress);
+  });
   practice.addEventListener("submit", (event) => {
     event.preventDefault();
-    if (!next.disabled) onContinue();
+    if (progress >= stages.length && !next.disabled) onContinue();
   });
-  update();
+  if (progress > stages.length) {
+    setChoice.value = String(set);
+    checkSetId();
+  }
+  renderStep();
 }
 
 function setupSetLesson() {
@@ -197,7 +286,10 @@ function setupSetLesson() {
     };
   });
   let locked = Boolean(draft?.locked) && answers.every(({ set, result }) => set && result);
-  let practiceComplete = draft?.practiceComplete === true;
+  const savedPracticeStep = draft?.bitPracticeStep;
+  let bitPracticeStep = Number.isInteger(savedPracticeStep) && savedPracticeStep >= 0 && savedPracticeStep <= 4
+    ? savedPracticeStep
+    : 0;
 
   function renderNote() {
     note.textContent = locked ? "Your first prediction is read-only." : "Your prediction becomes read-only when you continue.";
@@ -206,7 +298,7 @@ function setupSetLesson() {
 
   function save() {
     try {
-      localStorage.setItem(key, JSON.stringify({ answers, locked, practiceComplete }));
+      localStorage.setItem(key, JSON.stringify({ answers, locked, bitPracticeStep }));
     } catch {
       canSave = false;
       renderNote();
@@ -216,11 +308,10 @@ function setupSetLesson() {
   const flow = setupLessonSteps((step) => {
     if (step === "watch") byId("lesson-video").pause();
   });
-  setupMappingPractice(practiceComplete, () => {
-    practiceComplete = true;
+  setupMappingPractice(bitPracticeStep, (step) => {
+    bitPracticeStep = step;
     save();
-    flow.next("predict");
-  });
+  }, () => flow.next("predict"));
   byId("set-program").textContent = ["int sum = 0;", ...trace.map(({ index }) => `sum += a[${index}];`)].join("\n");
   predictions.innerHTML = trace.map((load, index) => `
     <tr data-row="${index}">

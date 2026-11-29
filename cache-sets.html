@@ -7,9 +7,9 @@
   <title>Cache Lab · Find the cache conflict</title>
   <link rel="stylesheet" href="./style.css?v=2">
   <link rel="stylesheet" href="./accesses.css?v=14">
-  <link rel="stylesheet" href="./cache-sets.css?v=4">
+  <link rel="stylesheet" href="./cache-sets.css?v=5">
   <script src="./lesson-steps.js?v=3" defer></script>
-  <script src="./cache-sets.js?v=4" defer></script>
+  <script src="./cache-sets.js?v=5" defer></script>
 </head>
 <body>
 <header class="hero lesson-hero">
@@ -88,24 +88,27 @@
       <form id="set-practice" class="locality-card set-practice-form">
         <h3>Try it</h3>
         <div class="set-example-address"><code id="practice-address">0x106C</code><span>Byte address</span></div>
-        <div id="practice-binary"></div>
-        <fieldset class="locality-question">
-          <legend>What is the line number?</legend>
-          <div class="locality-choices">
-            <label><input type="radio" name="practice-line" value="0x106"><span><code>0x106</code></span></label>
-            <label><input type="radio" name="practice-line" value="0x106C"><span><code>0x106C</code></span></label>
-          </div>
-          <p class="set-practice-feedback" id="practice-line-feedback" role="status"></p>
-        </fieldset>
-        <fieldset id="practice-set-options" class="locality-question" hidden disabled>
-          <legend>Which set does that line map to?</legend>
-          <div class="locality-choices">
-            <label><input type="radio" name="practice-set" value="0"><span>Set 0</span></label>
-            <label><input type="radio" name="practice-set" value="1"><span>Set 1</span></label>
-          </div>
+        <div id="practice-bit-step">
+          <h4 id="practice-bit-title" tabindex="-1"></h4>
+          <p class="set-practice-instructions" id="practice-bit-prompt"></p>
+          <div id="practice-bit-picker" class="set-bit-picker" role="group" aria-label="Choose bits from the address" aria-describedby="practice-bit-prompt"></div>
+          <p class="set-practice-feedback" id="practice-bit-feedback" role="status"></p>
+          <button id="practice-check-bits" class="primary set-check-bits" type="button" disabled>Check bits</button>
+        </div>
+        <div id="practice-binary" hidden></div>
+        <div id="practice-set-options" hidden>
+          <label for="practice-set-id">4. Which set ID does this address map to?</label>
+          <select id="practice-set-id" aria-describedby="practice-set-feedback">
+            <option value="">Choose a set ID</option>
+            <option value="0">Set 0</option>
+            <option value="1">Set 1</option>
+            <option value="2">Set 2</option>
+            <option value="12">Set 12</option>
+            <option value="131">Set 131</option>
+          </select>
           <p class="set-practice-feedback" id="practice-set-feedback" role="status"></p>
-        </fieldset>
-        <div class="lesson-actions">
+        </div>
+        <div class="lesson-actions" id="practice-continue" hidden>
           <button id="next-predict" class="primary" type="submit" disabled>Next: Predict the sets ↓</button>
         </div>
       </form>
