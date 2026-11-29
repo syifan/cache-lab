@@ -150,6 +150,6 @@ function setupShorts() {
 }
 
 if (typeof document !== "undefined") {
-  setup();
+  if (document.getElementById("settings")) setup();
   setupShorts();
 }

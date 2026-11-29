@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Trace the reads and writes in two short programs to discover spatial and temporal locality.">
+  <title>Cache Lab · Trace memory accesses</title>
+  <link rel="stylesheet" href="./style.css?v=2">
+  <link rel="stylesheet" href="./accesses.css">
+  <script src="./lab.js?v=4" defer></script>
+  <script src="./accesses.js" defer></script>
+</head>
+<body>
+<header class="hero lesson-hero">
+  <div class="wrap">
+    <p class="eyebrow">CACHE LAB · PAGE 1</p>
+    <h1>Trace memory accesses.</h1>
+    <p>Two loops. Which data do they read, and which data do they write?</p>
+    <nav aria-label="On this page">
+      <a href="#watch">Watch</a>
+      <a href="#predict">Predict</a>
+      <a href="#verify">Verify</a>
+      <a href="#explain">Explain</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="watch" aria-labelledby="watch-title">
+    <h2 id="watch-title">Watch three short videos</h2>
+    <p>Start with why computers use caches, then listen for two ways a program can reuse data.</p>
+    <div class="watch-layout">
+      <figure class="short-player" id="short-player">
+        <iframe src="https://www.youtube-nocookie.com/embed/2xRr5H43TKg?controls=0&playsinline=1" title="Slow memory, how bad is it?" width="240" height="427" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"></iframe>
+        <figcaption><a id="short-youtube" href="https://www.youtube.com/shorts/2xRr5H43TKg">Watch on YouTube ↗</a></figcaption>
+      </figure>
+      <ol class="shorts" aria-label="Cache videos in order">
+        <li><a href="https://www.youtube.com/shorts/2xRr5H43TKg" data-video="2xRr5H43TKg" aria-current="true">
+          <span class="short-number">1</span>
+          <img src="https://i.ytimg.com/vi/2xRr5H43TKg/mqdefault.jpg" alt="" width="64" height="48" loading="lazy">
+          <span class="short-title">Slow memory, how bad is it?</span>
+        </a></li>
+        <li><a href="https://www.youtube.com/shorts/gfGwLxhLJkw" data-video="gfGwLxhLJkw">
+          <span class="short-number">2</span>
+          <img src="https://i.ytimg.com/vi/gfGwLxhLJkw/mqdefault.jpg" alt="" width="64" height="48" loading="lazy">
+          <span class="short-title">Why computers need cache</span>
+        </a></li>
+        <li><a href="https://www.youtube.com/shorts/hM-8p06JeUM" data-video="hM-8p06JeUM">
+          <span class="short-number">3</span>
+          <img src="https://i.ytimg.com/vi/hM-8p06JeUM/mqdefault.jpg" alt="" width="64" height="48" loading="lazy">
+          <span class="short-title">How a cache knows what data to store</span>
+        </a></li>
+      </ol>
+    </div>
+    <a class="watch-next" href="#predict">Continue to the two programs ↓</a>
+  </section>
+
+  <section id="predict" aria-labelledby="predict-title">
+    <h2 id="predict-title">Write a trace for each program</h2>
+    <p>A <strong>load</strong> reads a value. A <strong>store</strong> writes one. For each iteration, list the array accesses in order. Use entries like <code>LOAD x[2]</code> and <code>STORE y[1]</code>. Trace only accesses to <code>a</code> and <code>b</code>. The arrays are separate and already allocated.</p>
+    <form id="trace-form">
+      <div class="two program-grid">
+        <article>
+          <div class="code">
+            <h3>Program A</h3>
+            <pre><code>for (int i = 0; i &lt; 4; i++) {
+    b[i] = a[i];
+}</code></pre>
+          </div>
+          <label for="trace-a">Predicted load/store trace for A</label>
+          <textarea id="trace-a" rows="6" required spellcheck="false"></textarea>
+        </article>
+        <article>
+          <div class="code">
+            <h3>Program B</h3>
+            <pre><code>for (int i = 0; i &lt; 4; i++) {
+    b[i] = a[0];
+}</code></pre>
+          </div>
+          <label for="trace-b">Predicted load/store trace for B</label>
+          <textarea id="trace-b" rows="6" required spellcheck="false"></textarea>
+        </article>
+      </div>
+      <button class="primary" type="submit">Open the simulator ↓</button>
+    </form>
+  </section>
+
+  <section id="verify" aria-labelledby="verify-title">
+    <h2 id="verify-title" tabindex="-1">Check your traces</h2>
+    <p id="sim-locked">Write both predictions above to open the simulator.</p>
+    <div id="access-sim" hidden>
+      <p>Step through one load or store at a time and compare the trace with your predictions. The simulator shows the source-level array accesses in the order they occur in this exercise.</p>
+      <div class="access-workbench">
+        <div class="access-controls">
+          <label for="program-select">Program
+            <select id="program-select">
+              <option value="a">Program A</option>
+              <option value="b">Program B</option>
+            </select>
+          </label>
+          <div class="access-buttons">
+            <button id="access-next" class="primary" type="button">Next access</button>
+            <button id="access-play" type="button">Play</button>
+            <button id="access-reset" type="button">Reset</button>
+          </div>
+          <span id="access-progress"></span>
+        </div>
+
+        <div class="access-scene">
+          <div class="code access-code">
+            <h3>Current instruction</h3>
+            <pre><code>for (int i = 0; i &lt; 4; i++) {
+    <span id="write-expression">b[i]</span> = <span id="read-expression">a[i]</span>;
+}</code></pre>
+            <p id="access-status" role="status">Ready. Choose Next access to begin.</p>
+          </div>
+          <div class="memory">
+            <div class="memory-row">
+              <h3>Source <code>a</code></h3>
+              <ol id="source-cells" class="memory-cells" aria-label="Source array"></ol>
+            </div>
+            <div class="memory-row">
+              <h3>Destination <code>b</code></h3>
+              <ol id="target-cells" class="memory-cells" aria-label="Destination array"></ol>
+            </div>
+          </div>
+        </div>
+
+        <details open class="access-trace">
+          <summary>Recorded trace</summary>
+          <div class="trace-scroll">
+            <table>
+              <thead><tr><th scope="col">Step</th><th scope="col">i</th><th scope="col">Access</th><th scope="col">Element</th><th scope="col">Value</th></tr></thead>
+              <tbody id="access-events"></tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section id="explain" aria-labelledby="explain-title">
+    <h2 id="explain-title">Explain the access patterns</h2>
+    <label for="locality-answer">Which array accesses demonstrate spatial locality, and which demonstrate temporal locality? Use evidence from both traces, and consider both loads and stores.</label>
+    <textarea id="locality-answer" rows="6"></textarea>
+    <p id="draft-note" class="geometry">Drafts are saved in this browser.</p>
+  </section>
+</main>
+</body>
+</html>
