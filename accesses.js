@@ -196,8 +196,10 @@ function readLessonDraft(key) {
 
 function setupLesson(pauseSimulator) {
   const byId = (id) => document.getElementById(id);
-  const steps = ["watch", "predict", "verify", "revise", "explain"];
-  const breadcrumbs = [...document.querySelectorAll(".lesson-steps [data-step]")];
+  const flow = setupLessonSteps((step) => {
+    if (step === "watch") byId("lesson-video").pause();
+    if (step === "verify") pauseSimulator();
+  });
   const key = "cache-lab:accesses:v3";
   const predictionEditor = byId("predicted-trace");
   const predictionFeedback = byId("trace-feedback");
@@ -221,10 +223,8 @@ function setupLesson(pauseSimulator) {
   const trace = normaliseTrace(draft.trace);
   const revisedTrace = normaliseTrace(draft.revision?.trace);
   let simulationFinished = Boolean(draft.simulationFinished);
-  const previouslySubmitted = draft.predictionLocked || draft.opened || steps.indexOf(draft.step) >= 2;
+  const previouslySubmitted = draft.predictionLocked || draft.opened || ["verify", "revise", "explain"].includes(draft.step);
   let predictionLocked = Boolean(previouslySubmitted) && !traceProblem(trace);
-  let activeStep = "watch";
-  let unlockedThrough = 0;
 
   const revisionChoice = () => revisionForm.querySelector('input[name="revise-trace"]:checked')?.value ?? "";
 
@@ -267,18 +267,6 @@ function setupLesson(pauseSimulator) {
     save();
   });
 
-  function renderStep() {
-    steps.forEach((step, index) => {
-      const isCurrent = step === activeStep;
-      byId(step).hidden = !isCurrent;
-      const crumb = breadcrumbs[index];
-      if (index <= unlockedThrough) crumb.setAttribute("href", `#${step}`);
-      else crumb.removeAttribute("href");
-      if (isCurrent) crumb.setAttribute("aria-current", "step");
-      else crumb.removeAttribute("aria-current");
-    });
-  }
-
   function showPrediction() {
     if (!predictionLocked) return;
     prediction.lock();
@@ -301,21 +289,8 @@ function setupLesson(pauseSimulator) {
     reference.textContent = recorded;
   }
 
-  function showStep(step) {
-    if (step === activeStep) return;
-    if (activeStep === "watch") byId("lesson-video").pause();
-    if (activeStep === "verify") pauseSimulator();
-    activeStep = step;
-    renderStep();
-    byId(step).scrollIntoView({ block: "start" });
-    byId(`${step}-title`).focus({ preventScroll: true });
-  }
-
   function continueTo(step) {
-    const index = steps.indexOf(step);
-    if (index !== steps.indexOf(activeStep) + 1) return;
-    unlockedThrough = Math.max(unlockedThrough, index);
-    showStep(step);
+    flow.next(step);
     save();
   }
 
@@ -339,21 +314,13 @@ function setupLesson(pauseSimulator) {
     });
   }
   updateRevisionEditor();
-  renderStep();
   showPrediction();
   if (simulationFinished) enableRevision();
 
-  for (const [index, crumb] of breadcrumbs.entries()) {
-    crumb.addEventListener("click", (event) => {
-      if (index > unlockedThrough) return;
-      event.preventDefault();
-      showStep(crumb.dataset.step);
-    });
-  }
   byId("next-predict").addEventListener("click", () => continueTo("predict"));
   byId("trace-form").addEventListener("submit", (event) => {
     event.preventDefault();
-    if (activeStep !== "predict") return;
+    if (flow.current !== "predict") return;
     if (!predictionLocked && !validateTrace(trace, predictionEditor, prediction.slots, predictionFeedback)) return;
     predictionLocked = true;
     showPrediction();
@@ -365,7 +332,7 @@ function setupLesson(pauseSimulator) {
   revisionForm.addEventListener("submit", (event) => {
     event.preventDefault();
     const choice = revisionChoice();
-    if (activeStep !== "revise" || !choice) return;
+    if (flow.current !== "revise" || !choice) return;
     if (choice === "yes" && !validateTrace(revisedTrace, revisedEditor, revision.slots, revisionFeedback)) return;
     continueTo("explain");
   });

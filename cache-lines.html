@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Predict and step through the L1 cache hits and misses of a short sequential loop.">
+  <title>Cache Lab · Follow a cache line</title>
+  <link rel="stylesheet" href="./style.css?v=2">
+  <link rel="stylesheet" href="./accesses.css?v=11">
+  <link rel="stylesheet" href="./cache-lines.css">
+  <script src="./lesson-steps.js" defer></script>
+  <script src="./cache-lines.js" defer></script>
+</head>
+<body>
+<header class="hero lesson-hero">
+  <div class="wrap">
+    <p class="eyebrow">CACHE LAB · PAGE 2</p>
+    <h1>Follow a cache line.</h1>
+    <p>When a program reads eight integers, how many times does L1 fetch data from memory?</p>
+    <a class="lesson-back" href="./accesses.html">← Page 1: Trace memory accesses</a>
+  </div>
+</header>
+<nav class="lesson-progress" aria-label="Lesson breadcrumbs">
+  <div class="wrap">
+    <ol class="lesson-steps">
+      <li><a data-step="watch" href="#watch" aria-current="step">Watch</a></li>
+      <li><a data-step="predict">Predict</a></li>
+      <li><a data-step="verify">Verify</a></li>
+    </ol>
+  </div>
+</nav>
+<main class="wrap">
+  <section id="watch" aria-labelledby="watch-title">
+    <h2 id="watch-title" tabindex="-1">Watch video 4</h2>
+    <div class="lesson-watch">
+      <figure class="lesson-player">
+        <video id="lesson-video" src="./videos/cache-lines.mp4" poster="./videos/cache-lines.jpg" aria-label="What is a cache line?" width="720" height="1280" controls playsinline preload="none"></video>
+        <figcaption><a href="https://www.youtube.com/shorts/Ronjrj7U-oU">Watch on YouTube ↗</a></figcaption>
+      </figure>
+      <div class="lesson-chapters lines-watch-copy">
+        <h3>What is a cache line?</h3>
+        <p>Notice what gets fetched when the processor asks for one value. Use that idea to predict what happens in the loop.</p>
+        <button id="next-predict" class="primary lesson-next" type="button">Next: Predict the trace ↓</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="predict" aria-labelledby="predict-title" hidden>
+    <h2 id="predict-title" tabindex="-1">Predict the loads and misses</h2>
+    <div class="two lines-problem">
+      <article class="code">
+        <h3>Sequential read</h3>
+        <pre><code>int sum = 0;
+for (int i = 0; i &lt; 8; i++) {
+    sum += a[i];
+}</code></pre>
+      </article>
+      <div class="trace-memory-map">
+        <strong>Memory and L1</strong>
+        <span><code>a[0]</code> starts at <code>0x1000</code>. Each integer is 4 bytes.</span>
+        <span>A cache line holds 16 bytes. L1 starts empty and has room for two lines.</span>
+        <span>On an L1 miss, memory supplies the whole line.</span>
+      </div>
+    </div>
+    <form id="line-prediction">
+      <p>Trace the loads from <code>a</code>. Drag each load into the trace, or tap a card to fill the next empty row. Predict hit or miss for each load.</p>
+      <div id="line-cards" class="line-cards" aria-label="Available loads"></div>
+      <div class="line-trace trace-scroll">
+        <table aria-label="Predicted memory trace">
+          <thead><tr><th scope="col">Step</th><th scope="col">Load and address</th><th scope="col">Predicted L1 result</th></tr></thead>
+          <tbody id="line-predictions"></tbody>
+        </table>
+      </div>
+      <div class="line-total">
+        <label for="predicted-fetches">How many cache lines will L1 fetch from memory?</label>
+        <input id="predicted-fetches" type="number" inputmode="numeric" min="0" max="8" step="1" required>
+      </div>
+      <div class="lesson-actions">
+        <button id="next-verify" class="primary" type="submit">Next: Open the simulator ↓</button>
+        <p class="geometry" id="line-draft-note">Your prediction becomes read-only when you continue.</p>
+        <p class="geometry" id="line-feedback" role="status" hidden></p>
+      </div>
+    </form>
+  </section>
+
+  <section id="verify" aria-labelledby="verify-title" hidden>
+    <h2 id="verify-title" tabindex="-1">Step through the loads</h2>
+    <p>Each step executes one load. Watch which line enters L1 and when the memory fetch counter changes.</p>
+
+    <div class="access-workbench lines-workbench">
+      <div class="access-controls">
+        <div class="access-buttons">
+          <button id="line-next" class="primary" type="button">Next load</button>
+          <button id="line-play" type="button">Play</button>
+          <button id="line-reset" type="button">Reset</button>
+        </div>
+        <span id="line-progress"></span>
+      </div>
+      <div class="line-metrics">
+        <div><strong id="line-load-count">0</strong><span>Loads executed</span></div>
+        <div><strong id="line-hit-count">0</strong><span>L1 hits</span></div>
+        <div><strong id="line-fetch-count">0</strong><span>Line fetches from memory</span></div>
+      </div>
+      <p class="line-instruction"><code>sum += a[i];</code></p>
+      <p class="line-current" id="line-status" role="status">L1 is empty. Choose Next load to begin.</p>
+      <div class="line-flow">
+        <div class="line-device">
+          <h3>L1 cache</h3>
+          <div id="l1-lines" class="lines-device-rows" aria-label="Contents of L1"></div>
+        </div>
+        <div class="line-device">
+          <h3>Main memory</h3>
+          <div id="memory-lines" class="lines-device-rows" aria-label="Memory lines"></div>
+        </div>
+      </div>
+      <div class="line-trace trace-scroll">
+        <table aria-label="Predicted and observed trace">
+          <thead><tr><th scope="col">Step</th><th scope="col">Your prediction</th><th scope="col">Simulator</th></tr></thead>
+          <tbody id="line-recorded"></tbody>
+        </table>
+      </div>
+      <p class="lines-result" id="line-result" role="status" hidden></p>
+    </div>
+  </section>
+</main>
+</body>
+</html>
