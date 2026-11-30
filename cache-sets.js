@@ -96,6 +96,36 @@ const lineChoices = [...new Set(trace.map((load) => decodeAddress(load.address).
   .sort((a, b) => a - b)
   .map(String);
 
+function restoreCacheMoves(savedMoves, cache) {
+  if (!Array.isArray(savedMoves)) {
+    return cache.flatMap((ways, set) => ways.flatMap((line, way) => line ? [{ line, set, way }] : []));
+  }
+  return savedMoves.filter((move) => lineChoices.includes(move?.line) && (
+    move.set === null || (Number.isInteger(move.set) && move.set >= 0 && move.set < setCount
+      && Number.isInteger(move.way) && move.way >= 0 && move.way < waysPerSet)
+  ));
+}
+
+function applyCacheMove(cache, { line, set, way }) {
+  for (const ways of cache) {
+    ways.forEach((stored, position) => {
+      if (stored === line) ways[position] = "";
+    });
+  }
+  if (set !== null) cache[set][way] = line;
+}
+
+function updateCacheEndings(answers, firstRow) {
+  let previous = answers[firstRow - 1]?.cache ?? createEmptySetCache().map((ways) => ways.map(() => ""));
+  for (let index = firstRow; index < answers.length; index++) {
+    const answer = answers[index];
+    const cache = previous.map((ways) => ways.slice());
+    for (const move of answer.cacheMoves) applyCacheMove(cache, move);
+    answer.cache = cache;
+    previous = cache;
+  }
+}
+
 function renderCacheChoices(loadNumber) {
   return `<div class="set-cache-board" role="group" aria-label="Predicted cache after load ${loadNumber}">
     <div class="set-snapshot-contents">
@@ -115,7 +145,7 @@ function renderCacheChoices(loadNumber) {
   </div>`;
 }
 
-function setupCacheBoard(board, cache, locked, onChange) {
+function setupCacheBoard(board, cache, locked, onMove) {
   const slots = [...board.querySelectorAll("[data-cache-way]")];
   const cards = [...board.querySelectorAll(".set-cache-token")];
   const returnButton = board.querySelector("[data-cache-return]");
@@ -146,17 +176,17 @@ function setupCacheBoard(board, cache, locked, onChange) {
   }
 
   function moveLine(line, destination) {
-    for (const ways of cache) {
-      ways.forEach((stored, way) => {
-        if (stored === line) ways[way] = "";
-      });
-    }
-    if (destination.matches("[data-cache-way]")) {
-      cache[destination.dataset.cacheSet][destination.dataset.cacheWay] = line;
-    }
     selectedLine = "";
-    render();
-    onChange();
+    const { cacheSet, cacheWay } = destination.dataset;
+    if (cacheSet === undefined) {
+      if (cache.some((ways) => ways.includes(line))) onMove({ line, set: null });
+      else render();
+      return;
+    }
+    const set = Number(cacheSet);
+    const way = Number(cacheWay);
+    if (cache[set][way] !== line) onMove({ line, set, way });
+    else render();
   }
 
   board.addEventListener("click", (event) => {
@@ -221,6 +251,10 @@ function setupCacheBoard(board, cache, locked, onChange) {
   render();
 
   return {
+    update(nextCache) {
+      cache = nextCache;
+      render();
+    },
     lock() {
       locked = true;
       selectedLine = "";
@@ -443,17 +477,20 @@ function setupSetLesson() {
   }
   const answers = trace.map((_, index) => {
     const saved = draft?.answers?.[index];
+    const cache = createEmptySetCache().map((ways, set) => ways.map((_, way) => {
+      const line = saved?.cache?.[set]?.[way];
+      return lineChoices.includes(line) ? line : "";
+    }));
     return {
       set: setChoices.some(([value]) => value === saved?.set) ? saved.set : "",
       result: resultChoices.some(([value]) => value === saved?.result) ? saved.result : "",
-      cache: createEmptySetCache().map((ways, set) => ways.map((_, way) => {
-        const line = saved?.cache?.[set]?.[way];
-        return lineChoices.includes(line) ? line : "";
-      })),
+      cache,
+      cacheMoves: restoreCacheMoves(saved?.cacheMoves, cache),
     };
   });
   let locked = Boolean(draft?.locked) && answers.every(({ set, result }) => set && result);
   let cacheLocked = locked && draft?.cacheLocked === true;
+  if (!cacheLocked) updateCacheEndings(answers, 0);
   const savedPracticeStep = draft?.bitPracticeStep;
   let bitPracticeStep = Number.isInteger(savedPracticeStep) && savedPracticeStep >= 0 && savedPracticeStep <= 4
     ? savedPracticeStep
@@ -492,7 +529,14 @@ function setupSetLesson() {
       </td>
     </tr>`).join("");
   const cacheBoards = [...predictions.querySelectorAll(".set-cache-board")].map((board, index) =>
-    setupCacheBoard(board, answers[index].cache, cacheLocked, save)
+    setupCacheBoard(board, answers[index].cache, cacheLocked, (move) => {
+      answers[index].cacheMoves.push(move);
+      updateCacheEndings(answers, index);
+      for (let nextRow = index; nextRow < cacheBoards.length; nextRow++) {
+        cacheBoards[nextRow].update(answers[nextRow].cache);
+      }
+      save();
+    })
   );
 
   function renderPrediction() {

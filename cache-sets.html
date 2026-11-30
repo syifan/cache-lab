@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="./accesses.css?v=15">
   <link rel="stylesheet" href="./cache-sets.css?v=11">
   <script src="./lesson-steps.js?v=4" defer></script>
-  <script src="./cache-sets.js?v=12" defer></script>
+  <script src="./cache-sets.js?v=13" defer></script>
 </head>
 <body class="lesson-page" id="top">
 <header class="hero lesson-hero">
@@ -134,7 +134,7 @@
     </div>
     <form id="set-prediction" aria-describedby="set-outcome-key set-cache-key">
       <p id="set-outcome-key"><strong>Hit</strong> means the line is already in its set. On a miss, pick <strong>Fill</strong> if a way is empty or <strong>Evict</strong> if a line has to leave.</p>
-      <p id="set-cache-key" class="geometry">For each load, drag lines into the L1 ways you predict will hold them. You can also tap a line, then tap a way or Outside L1 cache. Placing a line in an occupied way moves the old line outside.</p>
+      <p id="set-cache-key" class="geometry">Each row starts with the cache left by the previous row. Drag only the lines you want to move, or tap a line and then a way or Outside L1 cache. Placing a line in an occupied way moves the old line outside.</p>
       <div class="set-table trace-scroll">
         <table class="set-prediction-table" role="table" aria-label="Predict the set and outcome for each load">
           <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Load</th><th scope="col" role="columnheader">Set</th><th scope="col" role="columnheader">Result</th><th class="set-snapshot-heading" scope="col" role="columnheader">Predicted cache after load</th></tr></thead>
