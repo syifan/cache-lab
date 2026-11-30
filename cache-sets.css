@@ -144,28 +144,45 @@
 .set-options label:has(input:disabled) { cursor: default; }
 .set-options input:disabled:not(:checked) + span { opacity: .55; }
 .set-snapshot-mobile-label { display: none; }
-.set-snapshot-contents { display: grid; gap: 3px; }
+.set-cache-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 8px;
+  min-width: 16.6rem;
+  max-width: 25rem;
+}
+.set-snapshot-contents, .set-cache-outside { padding: 6px; border: 1px solid var(--line); border-radius: 7px; }
+.set-snapshot-contents { display: grid; gap: 4px; background: #f0f4ed; }
+.set-cache-outside { background: #f4f7f8; }
+.set-cache-board-label { display: block; margin-bottom: 3px; color: var(--muted); font-size: .74rem; font-weight: 700; }
+.set-cache-return { padding: 0; border: 0; background: transparent; text-align: left; }
+.set-cache-return:disabled { opacity: 1; }
+.set-cache-return:not(:disabled) { color: var(--forest); text-decoration: underline; text-underline-offset: 2px; }
+.set-cache-palette { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.set-cache-palette > span { min-height: 32px; }
 .set-snapshot-set {
   display: grid;
-  grid-template-columns: 2.5rem repeat(2, 4.4rem);
+  grid-template-columns: 2.15rem repeat(2, minmax(0, 1fr));
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   font-size: .78rem;
 }
-.set-snapshot-set > span { color: var(--muted); font-weight: 650; }
-.set-snapshot-set select {
-  appearance: none;
-  min-width: 0;
-  min-height: 36px;
-  margin: 0;
-  padding: 4px 11px 4px 3px;
-  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
-  background-position: right 6px center, right 2px center;
-  background-size: 4px 4px;
-  background-repeat: no-repeat;
-  font: .73rem ui-monospace, monospace;
+.set-snapshot-set > span { color: var(--muted); font-weight: 650; white-space: nowrap; }
+.set-cache-slot, .set-cache-token {
+  width: 100%;
+  min-height: 32px;
+  padding: 3px 1px;
+  border-radius: 5px;
+  white-space: nowrap;
+  font: 650 .73rem ui-monospace, monospace;
 }
-.set-snapshot-set select:disabled { padding-right: 3px; border-color: var(--line); background: #f5f7f2; color: var(--muted); opacity: 1; }
+.set-cache-token { border-color: #8eacbe; background: #e5f1f8; cursor: grab; }
+.set-cache-slot[data-cache-line=""] { border-style: dashed; color: var(--muted); font-weight: 500; }
+.set-cache-slot[data-cache-line]:not([data-cache-line=""]) { border-color: #8da985; background: #e3efdd; }
+.set-cache-slot[draggable="true"] { cursor: grab; }
+.set-cache-slot:disabled, .set-cache-token:disabled { cursor: default; opacity: 1; }
+.set-cache-board button[aria-pressed="true"] { outline: 2px solid #3065a6; outline-offset: 1px; }
+.set-cache-board [data-drag-over] { outline: 2px solid #3065a6; outline-offset: -1px; background: #dcecf8; }
 .set-comparison-cache { margin-top: 5px; }
 .set-progress { align-self: center; color: var(--muted); font-size: .86rem; font-variant-numeric: tabular-nums; }
 .set-current-load { margin: 13px 0 5px; font-weight: 700; }
@@ -206,7 +223,7 @@
 @media (max-width: 820px) {
   .set-id-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-@media (max-width: 740px) {
+@media (max-width: 860px) {
   .set-prediction-table, .set-prediction-table thead, #set-predictions { display: block; }
   .set-prediction-table tr {
     display: grid;
@@ -224,9 +241,7 @@
     background: #f0f4ed;
   }
   .set-snapshot-mobile-label { display: block; font-size: .76rem; }
-  .set-snapshot-contents { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 3px; }
-  .set-snapshot-set { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .set-snapshot-set > span { grid-column: 1 / -1; }
+  .set-cache-board { min-width: 0; margin-top: 4px; }
 }
 @media (max-width: 660px) {
   .set-practice-grid, .set-problem { grid-template-columns: minmax(0, 1fr); }
@@ -240,4 +255,9 @@
   #set-predictions th { position: relative; }
   #set-predictions tr > :not(.set-snapshot-cell) { padding-bottom: 32px; }
   .set-prediction-binary { position: absolute; bottom: 7px; left: 4px; margin: 0; }
+  .set-cache-board { gap: 5px; }
+  .set-snapshot-contents, .set-cache-outside { padding: 4px; }
+  .set-snapshot-set { grid-template-columns: 1.9rem repeat(2, minmax(0, 1fr)); font-size: .7rem; }
+  .set-cache-board-label { font-size: .7rem; }
+  .set-cache-slot, .set-cache-token { font-size: .68rem; }
 }

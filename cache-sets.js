@@ -97,16 +97,137 @@ const lineChoices = [...new Set(trace.map((load) => decodeAddress(load.address).
   .map(String);
 
 function renderCacheChoices(loadNumber) {
-  const options = '<option value="">Empty</option>'
-    + lineChoices.map((line) => `<option value="${line}">${hex(Number(line))}</option>`).join("");
-  return `<div class="set-snapshot-contents">${createEmptySetCache().map((ways, set) => `
-    <div class="set-snapshot-set">
-      <span>Set ${set}</span>
-      ${ways.map((_, way) => `
-        <select data-cache-set="${set}" data-cache-way="${way}" aria-label="Set ${set}, way ${way} after load ${loadNumber}">
-          ${options}
-        </select>`).join("")}
-    </div>`).join("")}</div>`;
+  return `<div class="set-cache-board" role="group" aria-label="Predicted cache after load ${loadNumber}">
+    <div class="set-snapshot-contents">
+      <strong class="set-cache-board-label">L1 cache</strong>
+      ${createEmptySetCache().map((ways, set) => `
+        <div class="set-snapshot-set">
+          <span>Set ${set}</span>
+          ${ways.map((_, way) => `<button type="button" class="set-cache-slot" data-cache-set="${set}" data-cache-way="${way}">Empty</button>`).join("")}
+        </div>`).join("")}
+    </div>
+    <div class="set-cache-outside" data-cache-outside>
+      <button type="button" class="set-cache-board-label set-cache-return" data-cache-return disabled>Outside L1 cache</button>
+      <div class="set-cache-palette">${lineChoices.map((line) => `
+        <span><button type="button" class="set-cache-token" data-cache-line="${line}" aria-label="${hex(Number(line))}, outside L1">${hex(Number(line))}</button></span>
+      `).join("")}</div>
+    </div>
+  </div>`;
+}
+
+function setupCacheBoard(board, cache, locked, onChange) {
+  const slots = [...board.querySelectorAll("[data-cache-way]")];
+  const cards = [...board.querySelectorAll(".set-cache-token")];
+  const returnButton = board.querySelector("[data-cache-return]");
+  const dropTargets = [...slots, board.querySelector("[data-cache-outside]")];
+  let selectedLine = "";
+  let draggedLine = "";
+
+  function render() {
+    for (const slot of slots) {
+      const { cacheSet, cacheWay } = slot.dataset;
+      const line = cache[cacheSet][cacheWay];
+      slot.textContent = line ? hex(Number(line)) : "Empty";
+      slot.setAttribute("aria-label", `Set ${cacheSet}, way ${cacheWay}. ${slot.textContent}.`);
+      slot.dataset.cacheLine = line;
+      if (line) slot.setAttribute("aria-pressed", String(line === selectedLine));
+      else slot.removeAttribute("aria-pressed");
+      slot.disabled = locked;
+      slot.draggable = Boolean(line) && !locked;
+    }
+    for (const card of cards) {
+      const line = card.dataset.cacheLine;
+      card.hidden = cache.some((ways) => ways.includes(line));
+      card.disabled = locked;
+      card.draggable = !locked;
+      card.setAttribute("aria-pressed", String(line === selectedLine));
+    }
+    returnButton.disabled = locked || !selectedLine || !cache.some((ways) => ways.includes(selectedLine));
+  }
+
+  function moveLine(line, destination) {
+    for (const ways of cache) {
+      ways.forEach((stored, way) => {
+        if (stored === line) ways[way] = "";
+      });
+    }
+    if (destination.matches("[data-cache-way]")) {
+      cache[destination.dataset.cacheSet][destination.dataset.cacheWay] = line;
+    }
+    selectedLine = "";
+    render();
+    onChange();
+  }
+
+  board.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button || locked) return;
+    if (button === returnButton && selectedLine) {
+      const line = selectedLine;
+      moveLine(line, button);
+      cards.find((card) => card.dataset.cacheLine === line)?.focus();
+      return;
+    }
+    const line = button.dataset.cacheLine;
+    if (selectedLine && selectedLine !== line && button.matches("[data-cache-way]")) {
+      moveLine(selectedLine, button);
+      return;
+    }
+    selectedLine = line === selectedLine ? "" : (line ?? "");
+    render();
+  });
+
+  board.addEventListener("focusout", (event) => {
+    if (!selectedLine || board.contains(event.relatedTarget)) return;
+    selectedLine = "";
+    render();
+  });
+  board.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !selectedLine) return;
+    selectedLine = "";
+    render();
+  });
+  board.addEventListener("dragstart", (event) => {
+    const line = event.target.closest("[data-cache-line]")?.dataset.cacheLine;
+    if (!line || locked) return;
+    draggedLine = line;
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", hex(Number(line)));
+  });
+  board.addEventListener("dragover", (event) => {
+    const target = event.target.closest("[data-cache-way], [data-cache-outside]");
+    if (!draggedLine || locked || !target) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    target.dataset.dragOver = "";
+  });
+  board.addEventListener("dragleave", (event) => {
+    const target = event.target.closest("[data-cache-way], [data-cache-outside]");
+    if (target && !target.contains(event.relatedTarget)) delete target.dataset.dragOver;
+  });
+  board.addEventListener("drop", (event) => {
+    const target = event.target.closest("[data-cache-way], [data-cache-outside]");
+    if (!draggedLine || locked || !target) return;
+    event.preventDefault();
+    moveLine(draggedLine, target);
+    clearDrag();
+  });
+
+  function clearDrag() {
+    draggedLine = "";
+    for (const target of dropTargets) delete target.dataset.dragOver;
+  }
+  board.addEventListener("dragend", clearDrag);
+  render();
+
+  return {
+    lock() {
+      locked = true;
+      selectedLine = "";
+      clearDrag();
+      render();
+    },
+  };
 }
 
 function renderCacheComparison(contents) {
@@ -370,6 +491,9 @@ function setupSetLesson() {
         ${renderCacheChoices(load.number)}
       </td>
     </tr>`).join("");
+  const cacheBoards = [...predictions.querySelectorAll(".set-cache-board")].map((board, index) =>
+    setupCacheBoard(board, answers[index].cache, cacheLocked, save)
+  );
 
   function renderPrediction() {
     for (const row of predictions.rows) {
@@ -378,22 +502,15 @@ function setupSetLesson() {
         input.checked = answer[input.dataset.choice] === input.value;
         input.disabled = locked;
       }
-      for (const select of row.querySelectorAll("select[data-cache-set]")) {
-        select.value = answer.cache[select.dataset.cacheSet][select.dataset.cacheWay];
-        select.disabled = cacheLocked;
-      }
     }
     renderNote();
   }
 
   predictions.addEventListener("change", (event) => {
     const input = event.target;
+    if (locked || !input.matches("input:checked")) return;
     const answer = answers[Number(input.closest("tr").dataset.row)];
-    if (!cacheLocked && input.matches("select[data-cache-set]")) {
-      answer.cache[input.dataset.cacheSet][input.dataset.cacheWay] = input.value;
-    } else if (!locked && input.matches("input:checked")) {
-      answer[input.dataset.choice] = input.value;
-    } else return;
+    answer[input.dataset.choice] = input.value;
     save();
   });
   byId("next-practice").addEventListener("click", () => flow.next("practice"));
@@ -401,6 +518,7 @@ function setupSetLesson() {
     event.preventDefault();
     locked = true;
     cacheLocked = true;
+    for (const board of cacheBoards) board.lock();
     renderPrediction();
     save();
     flow.next("simulation");
