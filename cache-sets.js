@@ -92,42 +92,28 @@ function simulateSetTrace(loads) {
   });
 }
 
-function predictCacheStates(loads, answers) {
-  const cache = createEmptySetCache();
-  let waitingForPreviousLoad = false;
-  return loads.map((load, index) => {
-    if (waitingForPreviousLoad) return null;
-    const answer = answers[index];
-    if (!answer.set || !answer.result) {
-      waitingForPreviousLoad = true;
-      return { message: "Choose a set and result." };
-    }
-    const { start } = decodeAddress(load.address);
-    const set = Number(answer.set);
-    const ways = cache[set];
-    const { way, result } = planCacheAccess(ways, start);
-    if (result !== answer.result) {
-      waitingForPreviousLoad = true;
-      return { message: "Recheck the result for this set.", inconsistent: true };
-    }
-    ways[way] = { start, usedAt: load.number };
-    return { set, way, contents: cache.map((slots) => slots.slice()) };
-  });
-}
+const lineChoices = [...new Set(trace.map((load) => decodeAddress(load.address).start))]
+  .sort((a, b) => a - b)
+  .map(String);
 
-function renderCacheSnapshot(snapshot) {
-  if (!snapshot?.contents) {
-    const warning = snapshot?.inconsistent ? ' data-inconsistent="true"' : "";
-    return `<span class="set-snapshot-message"${warning}>${snapshot?.message ?? "—"}</span>`;
-  }
-  return `<div class="set-snapshot-contents">${snapshot.contents.map((ways, set) => `
+function renderCacheChoices(loadNumber) {
+  const options = '<option value="">Empty</option>'
+    + lineChoices.map((line) => `<option value="${line}">${hex(Number(line))}</option>`).join("");
+  return `<div class="set-snapshot-contents">${createEmptySetCache().map((ways, set) => `
     <div class="set-snapshot-set">
       <span>Set ${set}</span>
-      ${ways.map((line, way) => {
-        const current = set === snapshot.set && way === snapshot.way;
-        return `<code class="set-snapshot-line"${current ? " data-current-line" : ""}>${line ? hex(line.start) : "Empty"}</code>`;
-      }).join("")}
+      ${ways.map((_, way) => `
+        <select data-cache-set="${set}" data-cache-way="${way}" aria-label="Set ${set}, way ${way} after load ${loadNumber}">
+          ${options}
+        </select>`).join("")}
     </div>`).join("")}</div>`;
+}
+
+function renderCacheComparison(contents) {
+  return `<div class="set-comparison-cache">${contents.map((ways, set) => {
+    const lines = ways.filter((line) => line !== "").map((line) => hex(Number(line)));
+    return `<small>Set ${set} <code>${lines.join(", ") || "Empty"}</code></small>`;
+  }).join("")}</div>`;
 }
 
 function rowChoices(kind, number, options) {
@@ -339,22 +325,27 @@ function setupSetLesson() {
     return {
       set: setChoices.some(([value]) => value === saved?.set) ? saved.set : "",
       result: resultChoices.some(([value]) => value === saved?.result) ? saved.result : "",
+      cache: createEmptySetCache().map((ways, set) => ways.map((_, way) => {
+        const line = saved?.cache?.[set]?.[way];
+        return lineChoices.includes(line) ? line : "";
+      })),
     };
   });
   let locked = Boolean(draft?.locked) && answers.every(({ set, result }) => set && result);
+  let cacheLocked = locked && draft?.cacheLocked === true;
   const savedPracticeStep = draft?.bitPracticeStep;
   let bitPracticeStep = Number.isInteger(savedPracticeStep) && savedPracticeStep >= 0 && savedPracticeStep <= 4
     ? savedPracticeStep
     : 0;
 
   function renderNote() {
-    note.textContent = locked ? "Your first prediction is read-only." : "Your prediction becomes read-only when you continue.";
+    note.textContent = cacheLocked ? "Your first prediction is read-only." : "Your prediction becomes read-only when you continue.";
     if (!canSave) note.textContent += " Your choices are kept while this page is open.";
   }
 
   function save() {
     try {
-      localStorage.setItem(key, JSON.stringify({ answers, locked, bitPracticeStep }));
+      localStorage.setItem(key, JSON.stringify({ answers, locked, cacheLocked, bitPracticeStep }));
     } catch {
       canSave = false;
       renderNote();
@@ -376,16 +367,9 @@ function setupSetLesson() {
       <td role="cell">${rowChoices("result", load.number, resultChoices)}</td>
       <td role="cell" class="set-snapshot-cell">
         <strong class="set-snapshot-mobile-label">Predicted cache after load</strong>
-        <div class="set-snapshot"></div>
+        ${renderCacheChoices(load.number)}
       </td>
     </tr>`).join("");
-  const snapshotCells = [...predictions.querySelectorAll(".set-snapshot")];
-
-  function renderPredictionCache() {
-    predictCacheStates(trace, answers).forEach((snapshot, index) => {
-      snapshotCells[index].innerHTML = renderCacheSnapshot(snapshot);
-    });
-  }
 
   function renderPrediction() {
     for (const row of predictions.rows) {
@@ -394,22 +378,29 @@ function setupSetLesson() {
         input.checked = answer[input.dataset.choice] === input.value;
         input.disabled = locked;
       }
+      for (const select of row.querySelectorAll("select[data-cache-set]")) {
+        select.value = answer.cache[select.dataset.cacheSet][select.dataset.cacheWay];
+        select.disabled = cacheLocked;
+      }
     }
-    renderPredictionCache();
     renderNote();
   }
 
   predictions.addEventListener("change", (event) => {
     const input = event.target;
-    if (locked || !input.matches("input:checked")) return;
-    answers[Number(input.closest("tr").dataset.row)][input.dataset.choice] = input.value;
-    renderPredictionCache();
+    const answer = answers[Number(input.closest("tr").dataset.row)];
+    if (!cacheLocked && input.matches("select[data-cache-set]")) {
+      answer.cache[input.dataset.cacheSet][input.dataset.cacheWay] = input.value;
+    } else if (!locked && input.matches("input:checked")) {
+      answer[input.dataset.choice] = input.value;
+    } else return;
     save();
   });
   byId("next-practice").addEventListener("click", () => flow.next("practice"));
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     locked = true;
+    cacheLocked = true;
     renderPrediction();
     save();
     flow.next("simulation");
@@ -426,8 +417,10 @@ function setupSetLesson() {
     byId("set-cache").innerHTML = renderCache(latest?.contents ?? emptyCache, latest);
     byId("set-recorded").innerHTML = completed.map((step, index) => {
       const answer = answers[index];
-      return `<tr><th scope="row">${loadCell(step)}</th><td>Set ${answer.set}<small>${outcomeLabel[answer.result]}</small></td>
-        <td>Set ${step.set}<small class="set-observed" data-outcome="${step.result}">${outcomeLabel[step.result]}</small></td></tr>`;
+      const actualCache = step.contents.map((ways) => ways.map((line) => line ? String(line.start) : ""));
+      return `<tr><th scope="row">${loadCell(step)}</th>
+        <td>Set ${answer.set}<small>${outcomeLabel[answer.result]}</small>${renderCacheComparison(answer.cache)}</td>
+        <td>Set ${step.set}<small class="set-observed" data-outcome="${step.result}">${outcomeLabel[step.result]}</small>${renderCacheComparison(actualCache)}</td></tr>`;
     }).join("");
     const summary = byId("set-result");
     summary.hidden = !finished;
