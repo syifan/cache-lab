@@ -7,9 +7,9 @@
   <title>Cache Lab · Find the cache conflict</title>
   <link rel="stylesheet" href="./style.css?v=2">
   <link rel="stylesheet" href="./accesses.css?v=15">
-  <link rel="stylesheet" href="./cache-sets.css?v=13">
+  <link rel="stylesheet" href="./cache-sets.css?v=14">
   <script src="./lesson-steps.js?v=4" defer></script>
-  <script src="./cache-sets.js?v=15" defer></script>
+  <script src="./cache-sets.js?v=16" defer></script>
 </head>
 <body class="lesson-page" id="top">
 <header class="hero lesson-hero">
@@ -38,13 +38,14 @@
         </div></li>
       </ol>
     </nav>
-    <nav class="lesson-progress" aria-label="Section 3 steps">
+    <nav class="lesson-progress set-lesson-progress" aria-label="Section 3 steps">
       <ol class="lesson-steps">
         <li><a data-step="watch" href="#watch" aria-current="step">Watch</a></li>
         <li><a data-step="practice">Practice</a></li>
         <li><a data-step="predict">Predict</a></li>
         <li><a data-step="simulation">Simulation</a></li>
         <li><a data-step="revise">Revise</a></li>
+        <li><a data-step="explain">Explain</a></li>
       </ol>
     </nav>
   </div>
@@ -152,6 +153,17 @@
   <section id="simulation" aria-labelledby="simulation-title" hidden>
     <h2 id="simulation-title" tabindex="-1">Simulation</h2>
     <p>Step through one load at a time. Watch the address fields, the selected set, and what happens to its ways.</p>
+    <article class="set-playback-panel" aria-labelledby="set-playback-title">
+      <div class="set-panel-heading">
+        <h3 id="set-playback-title">Execution order</h3>
+        <div class="set-playback-key" aria-label="Load states">
+          <span data-playback-state="executed">Executed</span>
+          <span data-playback-state="latest">Latest</span>
+          <span data-playback-state="pending">Pending</span>
+        </div>
+      </div>
+      <ol id="set-playback-trace" class="set-playback-trace" role="list" aria-label="Loads in execution order" tabindex="0"></ol>
+    </article>
     <div class="set-simulation-layout">
       <article class="set-simulation-panel" aria-labelledby="set-program-title">
         <div class="set-panel-heading">
@@ -217,7 +229,20 @@
         </div>
         <p id="set-revision-note" class="geometry">Revised answers are saved in this browser.</p>
       </div>
+      <div class="lesson-actions">
+        <button id="next-explain" class="primary" type="button" disabled>Next: Explain ↓</button>
+      </div>
     </form>
+  </section>
+
+  <section id="explain" aria-labelledby="explain-title" hidden>
+    <h2 id="explain-title" tabindex="-1">Compare cache organizations</h2>
+    <div class="locality-card set-explain-answer">
+      <p id="set-explanation-question">Two caches have the same capacity and line size but different associativity. When would you choose more ways or fewer ways?</p>
+      <label class="locality-explain" for="set-explanation">Your explanation</label>
+      <textarea id="set-explanation" rows="5" aria-describedby="set-explanation-question set-explanation-note"></textarea>
+      <p id="set-explanation-note" class="geometry">Your answer is saved in this browser. Include it in your PDF submission.</p>
+    </div>
   </section>
 </main>
 <footer class="lesson-footer">

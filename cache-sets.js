@@ -545,6 +545,9 @@ function setupSetLesson() {
   const note = byId("set-prediction-note");
   const next = byId("set-next");
   const nextRevise = byId("next-revise");
+  const nextExplain = byId("next-explain");
+  const playback = byId("set-playback-trace");
+  const explanation = byId("set-explanation");
   const steps = simulateSetTrace(trace);
   const emptyCache = createEmptySetCache();
   let draft;
@@ -556,6 +559,7 @@ function setupSetLesson() {
   } catch {
     canSave = false;
   }
+  explanation.value = typeof draft?.explanation === "string" ? draft.explanation : "";
   const answers = restorePredictionAnswers(draft?.answers);
   let locked = Boolean(draft?.locked) && answers.every(({ set, result }) => set && result);
   let cacheLocked = locked && draft?.cacheLocked === true;
@@ -574,6 +578,7 @@ function setupSetLesson() {
     if (!canSave) {
       note.textContent += " Your choices are kept while this page is open.";
       byId("set-revision-note").textContent = "Revised answers are kept while this page is open.";
+      byId("set-explanation-note").textContent = "Include your answer in your PDF submission before closing this page.";
     }
   }
 
@@ -582,6 +587,7 @@ function setupSetLesson() {
       localStorage.setItem(key, JSON.stringify({
         answers, locked, cacheLocked, bitPracticeStep,
         revision: { choice: revisionChoice, answers: revisedAnswers },
+        explanation: explanation.value,
       }));
     } catch {
       canSave = false;
@@ -606,6 +612,7 @@ function setupSetLesson() {
   function renderRevision() {
     const editing = revisionChoice === "yes";
     revisionEditor.hidden = !editing;
+    nextExplain.disabled = !revisionChoice;
     if (!editing || revisionInitialized) return;
     revisedAnswers ??= copyPredictionAnswers(answers);
     setupPredictionTable(byId("set-revised-predictions"), revisedAnswers, { onChange: save });
@@ -620,6 +627,8 @@ function setupSetLesson() {
     save();
   });
   revisionForm.addEventListener("submit", (event) => event.preventDefault());
+  nextExplain.addEventListener("click", () => flow.next("explain"));
+  explanation.addEventListener("input", save);
   renderRevision();
   byId("next-practice").addEventListener("click", () => flow.next("practice"));
   form.addEventListener("submit", (event) => {
@@ -632,10 +641,38 @@ function setupSetLesson() {
     flow.next("simulation");
   });
 
+  playback.innerHTML = trace.map(({ number, index, address }) => `
+    <li class="set-playback-load">
+      <span class="set-playback-number">${number}</span>
+      <code>a[${index}]</code>
+      <small>${hex(address)}</small>
+    </li>`).join("");
+  const playbackLoads = [...playback.children];
+
+  function renderPlayback() {
+    playbackLoads.forEach((item, index) => {
+      const { number, index: arrayIndex, address } = trace[index];
+      const state = number < position ? "executed" : number === position ? "latest" : "pending";
+      item.dataset.playbackState = state;
+      item.setAttribute("aria-label", `Load ${number}, a[${arrayIndex}], ${hex(address)}, ${state}`);
+      if (state === "latest") item.setAttribute("aria-current", "step");
+      else item.removeAttribute("aria-current");
+    });
+    if (!position) {
+      playback.scrollLeft = 0;
+      return;
+    }
+    const strip = playback.getBoundingClientRect();
+    const latest = playbackLoads[position - 1].getBoundingClientRect();
+    if (latest.right > strip.right) playback.scrollLeft += latest.right - strip.right;
+    else if (latest.left < strip.left) playback.scrollLeft -= strip.left - latest.left;
+  }
+
   function renderSimulation() {
     const completed = steps.slice(0, position);
     const latest = completed.at(-1);
     const finished = position === steps.length;
+    renderPlayback();
     byId("set-progress").textContent = `${position} of ${steps.length} loads`;
     byId("set-current-load").hidden = !latest;
     if (latest) {
