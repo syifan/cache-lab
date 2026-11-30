@@ -7,9 +7,9 @@
   <title>Cache Lab · Find the cache conflict</title>
   <link rel="stylesheet" href="./style.css?v=2">
   <link rel="stylesheet" href="./accesses.css?v=15">
-  <link rel="stylesheet" href="./cache-sets.css?v=12">
+  <link rel="stylesheet" href="./cache-sets.css?v=13">
   <script src="./lesson-steps.js?v=4" defer></script>
-  <script src="./cache-sets.js?v=14" defer></script>
+  <script src="./cache-sets.js?v=15" defer></script>
 </head>
 <body class="lesson-page" id="top">
 <header class="hero lesson-hero">
@@ -152,25 +152,42 @@
   <section id="simulation" aria-labelledby="simulation-title" hidden>
     <h2 id="simulation-title" tabindex="-1">Simulation</h2>
     <p>Step through one load at a time. Watch the address fields, the selected set, and what happens to its ways.</p>
-    <div class="access-workbench">
-      <div class="access-controls">
-        <div class="access-buttons">
+    <div class="set-simulation-layout">
+      <article class="set-simulation-panel" aria-labelledby="set-program-title">
+        <div class="set-panel-heading">
+          <h3 id="set-program-title">Program behavior</h3>
+          <span class="set-progress" id="set-progress"></span>
+        </div>
+        <div class="access-buttons set-simulation-controls">
           <button id="set-next" class="primary" type="button">Next load</button>
           <button id="set-reset" type="button">Reset</button>
         </div>
-        <span class="set-progress" id="set-progress"></span>
-      </div>
-      <p id="set-current-load" class="set-current-load"></p>
-      <div id="set-current-binary"></div>
-      <p id="set-status" class="set-status" role="status">L1 is empty. Choose Next load to begin.</p>
-      <div id="set-cache" class="set-cache" aria-label="L1 cache contents"></div>
-      <div class="set-table trace-scroll">
-        <table aria-label="Predicted and observed sets and results">
-          <thead><tr><th scope="col">Load</th><th scope="col">Your prediction</th><th scope="col">Simulator</th></tr></thead>
-          <tbody id="set-recorded"></tbody>
-        </table>
-      </div>
-      <p id="set-result" class="set-result" role="status" hidden></p>
+        <p id="set-current-load" class="set-current-load" hidden>
+          <code id="set-current-statement"></code><span id="set-current-address"></span>
+        </p>
+        <div id="set-current-binary"></div>
+        <p id="set-status" class="set-status" role="status">L1 is empty. Choose Next load to begin.</p>
+      </article>
+
+      <article class="set-simulation-panel set-simulation-cache" aria-labelledby="set-cache-title">
+        <div class="set-panel-heading">
+          <h3 id="set-cache-title">Cache state</h3>
+          <span class="set-progress" id="set-cache-progress">Initially empty</span>
+        </div>
+        <div id="set-cache" class="set-cache" aria-label="L1 cache contents"></div>
+      </article>
+
+      <article class="set-simulation-panel set-simulation-trace" aria-labelledby="set-trace-title">
+        <h3 id="set-trace-title">Load trace</h3>
+        <p id="set-trace-empty" class="geometry">Each load is recorded here as you step through the program.</p>
+        <div id="set-trace-table" class="set-table trace-scroll" hidden>
+          <table aria-label="Predicted and observed sets and results">
+            <thead><tr><th scope="col">Load</th><th scope="col">Your prediction</th><th scope="col">Simulator</th></tr></thead>
+            <tbody id="set-recorded"></tbody>
+          </table>
+        </div>
+        <p id="set-result" class="set-result" role="status" hidden></p>
+      </article>
     </div>
     <div class="lesson-actions">
       <button id="next-revise" class="primary" type="button" disabled>Next: Review your predictions ↓</button>

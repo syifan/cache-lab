@@ -285,7 +285,7 @@ function loadCell(load) {
 function renderCache(contents, latest) {
   return contents.map((ways, set) => `
     <article class="set-bank"${latest?.set === set ? ' data-selected="true"' : ""}>
-      <h3>Set ${set}</h3>
+      <h4>Set ${set}</h4>
       <div class="set-ways">
         ${ways.map((line, way) => `
           <div class="set-way"${latest?.set === set && latest.way === way ? ` data-outcome="${latest.result}"` : ""}>
@@ -637,10 +637,17 @@ function setupSetLesson() {
     const latest = completed.at(-1);
     const finished = position === steps.length;
     byId("set-progress").textContent = `${position} of ${steps.length} loads`;
-    byId("set-current-load").textContent = latest ? `Load ${latest.number} · a[${latest.index}] at ${hex(latest.address)}` : "";
+    byId("set-current-load").hidden = !latest;
+    if (latest) {
+      byId("set-current-statement").textContent = `sum += a[${latest.index}];`;
+      byId("set-current-address").textContent = hex(latest.address);
+    }
+    byId("set-cache-progress").textContent = latest ? `After load ${latest.number}` : "Initially empty";
     byId("set-current-binary").innerHTML = renderAddressFields(latest?.address, true);
     byId("set-status").textContent = latest ? accessExplanation(latest) : "L1 is empty. Choose Next load to begin.";
     byId("set-cache").innerHTML = renderCache(latest?.contents ?? emptyCache, latest);
+    byId("set-trace-empty").hidden = Boolean(latest);
+    byId("set-trace-table").hidden = !latest;
     byId("set-recorded").innerHTML = completed.map((step, index) => {
       const answer = answers[index];
       const actualCache = step.contents.map((ways) => ways.map((line) => line ? String(line.start) : ""));
