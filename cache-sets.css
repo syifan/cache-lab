@@ -220,18 +220,22 @@
 .set-way[data-outcome="evict"] { border-color: #aa732f; background: #fff1d8; }
 .set-table .set-observed[data-outcome="evict"] { color: #79551e; font-weight: 700; }
 .set-result { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: #e8f2e2; font-weight: 650; }
+.set-revision-choice { max-width: 420px; margin-top: 12px; }
+.set-revision-choice .locality-choices { margin-bottom: 0; }
+#set-revision-editor { margin-top: 18px; }
+#set-revision-editor h3 + p { margin-top: 5px; }
 @media (max-width: 820px) {
   .set-id-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 860px) {
-  .set-prediction-table, .set-prediction-table thead, #set-predictions { display: block; }
+  .set-prediction-table, .set-prediction-table thead, .set-prediction-rows { display: block; }
   .set-prediction-table tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) max(82px, 21%) max(121px, 31%);
   }
   .set-prediction-table thead { border-bottom: 1px solid var(--line); }
-  #set-predictions tr + tr { border-top: 1px solid var(--line); }
-  .set-prediction-table thead th, #set-predictions tr + tr > :is(th, td) { border: 0; }
+  .set-prediction-rows tr + tr { border-top: 1px solid var(--line); }
+  .set-prediction-table thead th, .set-prediction-rows tr + tr > :is(th, td) { border: 0; }
   .set-snapshot-heading { display: none; }
   .set-prediction-table .set-snapshot-cell {
     grid-column: 1 / -1;
@@ -252,8 +256,8 @@
   .set-options span { padding-inline: 3px; font-size: .77rem; }
 }
 @media (max-width: 440px) {
-  #set-predictions th { position: relative; }
-  #set-predictions tr > :not(.set-snapshot-cell) { padding-bottom: 32px; }
+  .set-prediction-rows th { position: relative; }
+  .set-prediction-rows tr > :not(.set-snapshot-cell) { padding-bottom: 32px; }
   .set-prediction-binary { position: absolute; bottom: 7px; left: 4px; margin: 0; }
   .set-cache-board { gap: 5px; }
   .set-snapshot-contents, .set-cache-outside { padding: 4px; }

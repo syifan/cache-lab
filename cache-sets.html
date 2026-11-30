@@ -7,9 +7,9 @@
   <title>Cache Lab · Find the cache conflict</title>
   <link rel="stylesheet" href="./style.css?v=2">
   <link rel="stylesheet" href="./accesses.css?v=15">
-  <link rel="stylesheet" href="./cache-sets.css?v=11">
+  <link rel="stylesheet" href="./cache-sets.css?v=12">
   <script src="./lesson-steps.js?v=4" defer></script>
-  <script src="./cache-sets.js?v=13" defer></script>
+  <script src="./cache-sets.js?v=14" defer></script>
 </head>
 <body class="lesson-page" id="top">
 <header class="hero lesson-hero">
@@ -44,6 +44,7 @@
         <li><a data-step="practice">Practice</a></li>
         <li><a data-step="predict">Predict</a></li>
         <li><a data-step="simulation">Simulation</a></li>
+        <li><a data-step="revise">Revise</a></li>
       </ol>
     </nav>
   </div>
@@ -138,7 +139,7 @@
       <div class="set-table trace-scroll">
         <table class="set-prediction-table" role="table" aria-label="Predict the set and outcome for each load">
           <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Load</th><th scope="col" role="columnheader">Set</th><th scope="col" role="columnheader">Result</th><th class="set-snapshot-heading" scope="col" role="columnheader">Predicted cache after load</th></tr></thead>
-          <tbody id="set-predictions" role="rowgroup"></tbody>
+          <tbody id="set-predictions" class="set-prediction-rows" role="rowgroup"></tbody>
         </table>
       </div>
       <div class="lesson-actions">
@@ -171,6 +172,35 @@
       </div>
       <p id="set-result" class="set-result" role="status" hidden></p>
     </div>
+    <div class="lesson-actions">
+      <button id="next-revise" class="primary" type="button" disabled>Next: Review your predictions ↓</button>
+    </div>
+  </section>
+
+  <section id="revise" aria-labelledby="revise-title" hidden>
+    <h2 id="revise-title" tabindex="-1">Review your predictions</h2>
+    <form id="set-revision">
+      <div class="locality-card set-revision-choice">
+        <fieldset class="locality-question">
+          <legend>Do you want to revise your predictions?</legend>
+          <div class="locality-choices">
+            <label><input type="radio" name="set-revision-choice" value="yes"><span>Yes</span></label>
+            <label><input type="radio" name="set-revision-choice" value="no"><span>No</span></label>
+          </div>
+        </fieldset>
+      </div>
+      <div id="set-revision-editor" hidden>
+        <h3>Revised predictions</h3>
+        <p>Start with a copy of your first prediction. You can revise the set, the result, and the cache lines after each load.</p>
+        <div class="set-table trace-scroll">
+          <table class="set-prediction-table" role="table" aria-label="Revised set, outcome and cache contents for each load">
+            <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Load</th><th scope="col" role="columnheader">Set</th><th scope="col" role="columnheader">Result</th><th class="set-snapshot-heading" scope="col" role="columnheader">Revised cache after load</th></tr></thead>
+            <tbody id="set-revised-predictions" class="set-prediction-rows" role="rowgroup"></tbody>
+          </table>
+        </div>
+        <p id="set-revision-note" class="geometry">Revised answers are saved in this browser.</p>
+      </div>
+    </form>
   </section>
 </main>
 <footer class="lesson-footer">

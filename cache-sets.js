@@ -457,26 +457,9 @@ function setupMappingPractice(progress, saveProgress, onContinue) {
   renderStep();
 }
 
-function setupSetLesson() {
-  const byId = (id) => document.getElementById(id);
-  const key = "cache-lab:sets:v1";
-  const form = byId("set-prediction");
-  const predictions = byId("set-predictions");
-  const note = byId("set-prediction-note");
-  const next = byId("set-next");
-  const steps = simulateSetTrace(trace);
-  const emptyCache = createEmptySetCache();
-  let draft;
-  let canSave = true;
-  let position = 0;
-
-  try {
-    draft = JSON.parse(localStorage.getItem(key));
-  } catch {
-    canSave = false;
-  }
-  const answers = trace.map((_, index) => {
-    const saved = draft?.answers?.[index];
+function restorePredictionAnswers(savedAnswers) {
+  return trace.map((_, index) => {
+    const saved = savedAnswers?.[index];
     const cache = createEmptySetCache().map((ways, set) => ways.map((_, way) => {
       const line = saved?.cache?.[set]?.[way];
       return lineChoices.includes(line) ? line : "";
@@ -488,9 +471,99 @@ function setupSetLesson() {
       cacheMoves: restoreCacheMoves(saved?.cacheMoves, cache),
     };
   });
+}
+
+function copyPredictionAnswers(answers) {
+  const copy = restorePredictionAnswers(answers);
+  let previous = createEmptySetCache().map((ways) => ways.map(() => ""));
+  for (const answer of copy) {
+    const present = new Set(answer.cache.flat());
+    const removals = previous.flat().filter((line) => line && !present.has(line))
+      .map((line) => ({ line, set: null }));
+    const placements = answer.cache.flatMap((ways, set) => ways.flatMap((line, way) =>
+      line && line !== previous[set][way] ? [{ line, set, way }] : []
+    ));
+    answer.cacheMoves = [...removals, ...placements];
+    previous = answer.cache;
+  }
+  updateCacheEndings(copy, 0);
+  return copy;
+}
+
+function setupPredictionTable(rows, answers, { onChange, locked = false, cacheLocked = false }) {
+  rows.innerHTML = trace.map((load, index) => `
+    <tr role="row" data-row="${index}">
+      <th scope="row" role="rowheader">${loadCell(load)}${renderPredictionAddress(load.address)}</th>
+      <td role="cell">${rowChoices("set", load.number, setChoices)}</td>
+      <td role="cell">${rowChoices("result", load.number, resultChoices)}</td>
+      <td role="cell" class="set-snapshot-cell">
+        <strong class="set-snapshot-mobile-label">Cache after load</strong>
+        ${renderCacheChoices(load.number)}
+      </td>
+    </tr>`).join("");
+  const boards = [...rows.querySelectorAll(".set-cache-board")].map((board, index) =>
+    setupCacheBoard(board, answers[index].cache, cacheLocked, (move) => {
+      answers[index].cacheMoves.push(move);
+      updateCacheEndings(answers, index);
+      for (let next = index; next < boards.length; next++) boards[next].update(answers[next].cache);
+      onChange();
+    })
+  );
+
+  function renderChoices() {
+    for (const row of rows.rows) {
+      const answer = answers[Number(row.dataset.row)];
+      for (const input of row.querySelectorAll("input")) {
+        input.checked = answer[input.dataset.choice] === input.value;
+        input.disabled = locked;
+      }
+    }
+  }
+  rows.addEventListener("change", (event) => {
+    const input = event.target;
+    if (locked || !input.matches("input:checked")) return;
+    const answer = answers[Number(input.closest("tr").dataset.row)];
+    answer[input.dataset.choice] = input.value;
+    onChange();
+  });
+  renderChoices();
+
+  return {
+    lock() {
+      locked = true;
+      for (const board of boards) board.lock();
+      renderChoices();
+    },
+  };
+}
+
+function setupSetLesson() {
+  const byId = (id) => document.getElementById(id);
+  const key = "cache-lab:sets:v1";
+  const form = byId("set-prediction");
+  const predictions = byId("set-predictions");
+  const note = byId("set-prediction-note");
+  const next = byId("set-next");
+  const nextRevise = byId("next-revise");
+  const steps = simulateSetTrace(trace);
+  const emptyCache = createEmptySetCache();
+  let draft;
+  let canSave = true;
+  let position = 0;
+
+  try {
+    draft = JSON.parse(localStorage.getItem(key));
+  } catch {
+    canSave = false;
+  }
+  const answers = restorePredictionAnswers(draft?.answers);
   let locked = Boolean(draft?.locked) && answers.every(({ set, result }) => set && result);
   let cacheLocked = locked && draft?.cacheLocked === true;
   if (!cacheLocked) updateCacheEndings(answers, 0);
+  const savedRevision = draft?.revision;
+  let revisionChoice = savedRevision?.choice === "yes" || savedRevision?.choice === "no" ? savedRevision.choice : "";
+  let revisedAnswers = Array.isArray(savedRevision?.answers) ? restorePredictionAnswers(savedRevision.answers) : null;
+  if (revisedAnswers) updateCacheEndings(revisedAnswers, 0);
   const savedPracticeStep = draft?.bitPracticeStep;
   let bitPracticeStep = Number.isInteger(savedPracticeStep) && savedPracticeStep >= 0 && savedPracticeStep <= 4
     ? savedPracticeStep
@@ -498,12 +571,18 @@ function setupSetLesson() {
 
   function renderNote() {
     note.textContent = cacheLocked ? "Your first prediction is read-only." : "Your prediction becomes read-only when you continue.";
-    if (!canSave) note.textContent += " Your choices are kept while this page is open.";
+    if (!canSave) {
+      note.textContent += " Your choices are kept while this page is open.";
+      byId("set-revision-note").textContent = "Revised answers are kept while this page is open.";
+    }
   }
 
   function save() {
     try {
-      localStorage.setItem(key, JSON.stringify({ answers, locked, cacheLocked, bitPracticeStep }));
+      localStorage.setItem(key, JSON.stringify({
+        answers, locked, cacheLocked, bitPracticeStep,
+        revision: { choice: revisionChoice, answers: revisedAnswers },
+      }));
     } catch {
       canSave = false;
       renderNote();
@@ -518,52 +597,37 @@ function setupSetLesson() {
     save();
   }, () => flow.next("predict"));
   byId("set-program").textContent = ["int sum = 0;", ...trace.map(({ index }) => `sum += a[${index}];`)].join("\n");
-  predictions.innerHTML = trace.map((load, index) => `
-    <tr role="row" data-row="${index}">
-      <th scope="row" role="rowheader">${loadCell(load)}${renderPredictionAddress(load.address)}</th>
-      <td role="cell">${rowChoices("set", load.number, setChoices)}</td>
-      <td role="cell">${rowChoices("result", load.number, resultChoices)}</td>
-      <td role="cell" class="set-snapshot-cell">
-        <strong class="set-snapshot-mobile-label">Predicted cache after load</strong>
-        ${renderCacheChoices(load.number)}
-      </td>
-    </tr>`).join("");
-  const cacheBoards = [...predictions.querySelectorAll(".set-cache-board")].map((board, index) =>
-    setupCacheBoard(board, answers[index].cache, cacheLocked, (move) => {
-      answers[index].cacheMoves.push(move);
-      updateCacheEndings(answers, index);
-      for (let nextRow = index; nextRow < cacheBoards.length; nextRow++) {
-        cacheBoards[nextRow].update(answers[nextRow].cache);
-      }
-      save();
-    })
-  );
+  const predictionEditor = setupPredictionTable(predictions, answers, { onChange: save, locked, cacheLocked });
+  const revisionForm = byId("set-revision");
+  const revisionChoices = revisionForm.elements.namedItem("set-revision-choice");
+  const revisionEditor = byId("set-revision-editor");
+  let revisionInitialized = false;
 
-  function renderPrediction() {
-    for (const row of predictions.rows) {
-      const answer = answers[Number(row.dataset.row)];
-      for (const input of row.querySelectorAll("input")) {
-        input.checked = answer[input.dataset.choice] === input.value;
-        input.disabled = locked;
-      }
-    }
-    renderNote();
+  function renderRevision() {
+    const editing = revisionChoice === "yes";
+    revisionEditor.hidden = !editing;
+    if (!editing || revisionInitialized) return;
+    revisedAnswers ??= copyPredictionAnswers(answers);
+    setupPredictionTable(byId("set-revised-predictions"), revisedAnswers, { onChange: save });
+    revisionInitialized = true;
   }
 
-  predictions.addEventListener("change", (event) => {
-    const input = event.target;
-    if (locked || !input.matches("input:checked")) return;
-    const answer = answers[Number(input.closest("tr").dataset.row)];
-    answer[input.dataset.choice] = input.value;
+  revisionChoices.value = revisionChoice;
+  revisionForm.addEventListener("change", (event) => {
+    if (event.target.name !== "set-revision-choice") return;
+    revisionChoice = revisionChoices.value;
+    renderRevision();
     save();
   });
+  revisionForm.addEventListener("submit", (event) => event.preventDefault());
+  renderRevision();
   byId("next-practice").addEventListener("click", () => flow.next("practice"));
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     locked = true;
     cacheLocked = true;
-    for (const board of cacheBoards) board.lock();
-    renderPrediction();
+    predictionEditor.lock();
+    renderNote();
     save();
     flow.next("simulation");
   });
@@ -597,6 +661,7 @@ function setupSetLesson() {
       }
     }
     next.disabled = finished;
+    nextRevise.disabled = !finished;
   }
 
   next.addEventListener("click", () => {
@@ -609,7 +674,8 @@ function setupSetLesson() {
     next.focus();
   });
 
-  renderPrediction();
+  nextRevise.addEventListener("click", () => flow.next("revise"));
+  renderNote();
   renderSimulation();
 }
 
