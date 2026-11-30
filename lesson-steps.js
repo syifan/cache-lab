@@ -6,10 +6,10 @@ function setupProgressReset() {
 
   const progressKeys = [
     "cache-lab:accesses:v1", "cache-lab:accesses:v2", "cache-lab:accesses:v3",
-    "cache-lab:lines:v1", "cache-lab:sets:v1",
+    "cache-lab:lines:v1", "cache-lab:sets:v1", "cache-lab:feedback:v1",
   ];
   const resetKey = "cache-lab:last-reset";
-  const warning = "This clears your saved answers and progress for all three sections in this browser.";
+  const warning = "This clears your saved answers, feedback, and progress in this browser.";
   const dialog = document.createElement("dialog");
   dialog.className = "lesson-reset-dialog";
   dialog.setAttribute("aria-labelledby", "lesson-reset-title");
