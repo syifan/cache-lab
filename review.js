@@ -299,4 +299,5 @@
   restoreFeedback();
   renderSections();
   document.getElementById("feedback").hidden = false;
+  setupLessonHeader();
 })();

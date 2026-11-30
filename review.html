@@ -6,22 +6,47 @@
   <meta name="description" content="Review your Cache Lab answers and download your submission.">
   <title>Cache Lab · Review and export</title>
   <link rel="stylesheet" href="./style.css?v=2">
-  <link rel="stylesheet" href="./accesses.css?v=15">
-  <link rel="stylesheet" href="./review.css?v=1">
+  <link rel="stylesheet" href="./accesses.css?v=16">
+  <link rel="stylesheet" href="./review.css?v=2">
+  <script src="./lesson-steps.js?v=6" defer></script>
   <script src="./review-pdf.js?v=1" defer></script>
-  <script src="./review.js?v=1" defer></script>
+  <script src="./review.js?v=2" defer></script>
 </head>
 <body class="lesson-page review-page" id="top">
-<header class="hero">
-  <div class="wrap">
+<header class="hero lesson-hero">
+  <div class="wrap lesson-heading">
     <p class="eyebrow">CACHE LAB</p>
     <h1>Review and export</h1>
     <p>Check the answers saved in this browser, then download a single PDF to submit.</p>
-    <nav class="review-nav" aria-label="Jump to a part of the review">
-      <a href="#section-1">1. Locality</a>
-      <a href="#section-2">2. Cache lines</a>
-      <a href="#section-3">3. Cache sets</a>
-      <a href="#feedback">Feedback &amp; download ↓</a>
+  </div>
+  <div class="wrap lesson-navigation">
+    <nav class="lesson-sections" aria-label="Lab sections">
+      <ol>
+        <li><a class="lesson-section" href="./accesses.html">
+          <span class="lesson-section-label">Section 1</span>
+          <span class="lesson-section-topic">Locality</span>
+        </a></li>
+        <li><a class="lesson-section" href="./cache-lines.html">
+          <span class="lesson-section-label">Section 2</span>
+          <span class="lesson-section-topic">Cache lines</span>
+        </a></li>
+        <li><a class="lesson-section" href="./cache-sets.html">
+          <span class="lesson-section-label">Section 3</span>
+          <span class="lesson-section-topic">Cache sets</span>
+        </a></li>
+        <li><div class="lesson-section" aria-current="page">
+          <span class="lesson-section-label">Section 4</span>
+          <span class="lesson-section-topic">Review</span>
+        </div></li>
+      </ol>
+    </nav>
+    <nav class="lesson-progress" aria-label="Jump to a part of the review">
+      <ol class="lesson-steps">
+        <li><a href="#section-1">Locality</a></li>
+        <li><a href="#section-2">Cache lines</a></li>
+        <li><a href="#section-3">Cache sets</a></li>
+        <li><a href="#feedback">Feedback &amp; download</a></li>
+      </ol>
     </nav>
   </div>
 </header>

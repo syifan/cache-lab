@@ -68,19 +68,33 @@ function setupProgressReset() {
   });
 }
 
-function setupLessonSteps(onLeave) {
-  const breadcrumbs = [...document.querySelectorAll(".lesson-steps [data-step]")];
-  const steps = breadcrumbs.map((link) => link.dataset.step);
+function setupLessonHeader() {
   const heading = document.querySelector(".lesson-heading");
   const navigation = document.querySelector(".lesson-navigation");
   const layout = document.documentElement.style;
-  let current = 0;
-  let unlocked = 0;
 
   function measureHeader() {
     layout.setProperty("--lesson-heading-height", `${heading.offsetHeight}px`);
     layout.setProperty("--lesson-navigation-height", `${navigation.offsetHeight}px`);
   }
+
+  measureHeader();
+  if (typeof ResizeObserver === "function") {
+    const headerObserver = new ResizeObserver(measureHeader);
+    headerObserver.observe(heading);
+    headerObserver.observe(navigation);
+  } else {
+    window.addEventListener("resize", measureHeader);
+  }
+  return measureHeader;
+}
+
+function setupLessonSteps(onLeave) {
+  const breadcrumbs = [...document.querySelectorAll(".lesson-steps [data-step]")];
+  const steps = breadcrumbs.map((link) => link.dataset.step);
+  const measureHeader = setupLessonHeader();
+  let current = 0;
+  let unlocked = 0;
 
   function render() {
     steps.forEach((step, index) => {
@@ -114,13 +128,6 @@ function setupLessonSteps(onLeave) {
   setupProgressReset();
   render();
   measureHeader();
-  if (typeof ResizeObserver === "function") {
-    const headerObserver = new ResizeObserver(measureHeader);
-    headerObserver.observe(heading);
-    headerObserver.observe(navigation);
-  } else {
-    window.addEventListener("resize", measureHeader);
-  }
 
   return {
     get current() { return steps[current]; },
