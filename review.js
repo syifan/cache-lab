@@ -76,7 +76,7 @@
       reflections.push(response("Previous combined answer", draft.explanation));
     }
     return {
-      id: "section-1", title: "Section 1 · Locality", lesson: "accesses.html",
+      title: "Section 1 · Locality",
       predictions: [
         original(localityTrace(draft.trace)),
         revised(draft.revision, localityTrace(draft.revision?.trace)),
@@ -109,7 +109,7 @@
       reflections.push(response("Answer to the previous version of this question", draft.explanation));
     }
     return {
-      id: "section-2", title: "Section 2 · Cache lines", lesson: "cache-lines.html",
+      title: "Section 2 · Cache lines",
       predictions: [
         original([
           lineTrace(draft.trace),
@@ -142,7 +142,7 @@
     const revision = draft.revision;
     const prompt = "Two caches have the same capacity and line size but different associativity. When would you choose more ways or fewer ways?";
     return {
-      id: "section-3", title: "Section 3 · Cache sets", lesson: "cache-sets.html",
+      title: "Section 3 · Cache sets",
       predictions: [
         original([setTrace(draft.answers)]),
         revised(revision, [setTrace(revision?.answers ?? draft.answers)]),
@@ -159,86 +159,15 @@
     ];
   }
 
-  function element(tag, className = "", text = "") {
-    const node = document.createElement(tag);
-    node.className = className;
-    node.textContent = text;
-    return node;
-  }
-
-  function renderTable(block, title) {
-    const wrapper = element("div", "review-table trace-scroll");
-    const tableNode = element("table");
-    tableNode.setAttribute("aria-label", title);
-    const header = tableNode.createTHead().insertRow();
-    for (const text of block.headers) {
-      const cell = element("th", "", text);
-      cell.scope = "col";
-      header.append(cell);
-    }
-    const body = tableNode.createTBody();
-    for (const row of block.rows) {
-      const rowNode = body.insertRow();
-      row.forEach((text, index) => {
-        const cell = element(index === 0 ? "th" : "td", text === missing ? "review-empty" : "", text);
-        if (index === 0) cell.scope = "row";
-        rowNode.append(cell);
-      });
-    }
-    wrapper.append(tableNode);
-    return wrapper;
-  }
-
-  function renderCard(card, className, section) {
-    const node = element("div", `review-card ${className}`);
-    node.append(element("h3", "", card.title));
-    let responses;
-    for (const block of card.blocks) {
-      if (block.headers) {
-        node.append(renderTable(block, `${section} · ${card.title}`));
-        responses = null;
-      } else if (block.question) {
-        if (!responses) {
-          responses = element("dl");
-          node.append(responses);
-        }
-        responses.append(element("dt", "", block.question), element("dd",
-          `review-answer${block.text === missing ? " review-empty" : ""}`, block.text));
-      } else {
-        node.append(element("p", "review-answer review-empty", block.text));
-        responses = null;
-      }
-    }
-    return node;
-  }
-
-  function renderSections() {
-    const nodes = getSections().map((section) => {
-      const node = element("section", "review-section");
-      node.id = section.id;
-      const heading = element("h2", "", section.title);
-      heading.id = `${section.id}-title`;
-      node.setAttribute("aria-labelledby", heading.id);
-      const link = element("a", "", "Return to lesson →");
-      link.href = section.lesson;
-      link.setAttribute("aria-label", `Return to ${section.title}`);
-      const headingRow = element("div", "review-section-heading");
-      headingRow.append(heading, link);
-      const predictions = element("div", "review-predictions");
-      predictions.append(...section.predictions.map((card) => renderCard(card, "", section.title)));
-      node.append(headingRow, predictions, renderCard(section.reflections, "review-reflection", section.title));
-      return node;
-    });
-    document.getElementById("review-answers").replaceChildren(...nodes);
-  }
-
   for (let rating = 1; rating <= 10; rating++) {
-    const input = element("input");
+    const input = document.createElement("input");
     input.type = "radio";
     input.name = "rating";
     input.value = String(rating);
-    const label = element("label");
-    label.append(input, element("span", "", String(rating)));
+    const label = document.createElement("label");
+    const number = document.createElement("span");
+    number.textContent = String(rating);
+    label.append(input, number);
     feedbackRatings.append(label);
   }
 
@@ -259,13 +188,9 @@
 
   window.addEventListener("storage", (event) => {
     if (event.key === feedbackKey || event.key === null) restoreFeedback();
-    if (event.key !== feedbackKey) renderSections();
   });
   window.addEventListener("pageshow", (event) => {
-    if (event.persisted) {
-      restoreFeedback();
-      renderSections();
-    }
+    if (event.persisted) restoreFeedback();
   });
 
   download.addEventListener("click", () => {
@@ -280,7 +205,7 @@
       };
       const file = createReviewPdf(getSections(), feedback);
       const url = URL.createObjectURL(file);
-      const link = element("a");
+      const link = document.createElement("a");
       link.href = url;
       link.download = "cache-lab-submission.pdf";
       document.body.append(link);
@@ -297,7 +222,6 @@
   });
 
   restoreFeedback();
-  renderSections();
   document.getElementById("feedback").hidden = false;
   setupLessonHeader();
 })();

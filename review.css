@@ -1,37 +1,15 @@
-.review-section, #feedback { scroll-margin-top: calc(var(--lesson-navigation-height, 0px) + 14px); }
-.review-section { padding-block: clamp(22px, 4vw, 36px); border-bottom: 1px solid var(--line); }
-.review-section-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 14px; }
-.review-section-heading a { color: var(--forest); font-weight: 650; font-size: .85rem; text-underline-offset: 3px; }
-.review-predictions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 12px;
+#feedback {
+  width: min(100%, 680px);
+  padding: clamp(20px, 4vw, 32px) 0 0;
+  border-bottom: 0;
+  scroll-margin-top: calc(var(--lesson-navigation-height, 0px) + 14px);
 }
-.review-card, .review-feedback {
-  min-width: 0;
-  padding: clamp(12px, 2vw, 19px);
+.review-feedback {
+  padding: clamp(16px, 3vw, 26px);
   border: 1px solid var(--line);
   border-radius: 12px;
   background: #fffefa;
 }
-.review-card h3 { margin-bottom: 8px; }
-.review-answer { white-space: pre-wrap; overflow-wrap: anywhere; }
-.review-empty { color: var(--muted); }
-.review-table { margin-block: 8px; border: 1px solid var(--line); border-radius: 7px; }
-.review-table table { width: 100%; border-collapse: collapse; font-size: .85rem; }
-.review-table th, .review-table td { padding: 6px 8px; text-align: left; vertical-align: top; }
-.review-table td { white-space: pre-line; }
-.review-table thead { background: #e9f0e6; }
-.review-table tr + tr, .review-table tbody { border-top: 1px solid var(--line); }
-.review-table th[scope="row"] { font-variant-numeric: tabular-nums; }
-.review-reflection { margin-top: 12px; background: #eef3e9; }
-.review-card dl { margin: 0; }
-.review-card dt { font-size: .9rem; font-weight: 700; }
-.review-card dd { margin: 3px 0 0; }
-.review-card dd + dt { margin-top: 12px; }
-#feedback { border-bottom: 0; padding-bottom: 0; }
-.review-feedback { padding: clamp(16px, 3vw, 26px); }
 .review-feedback form { margin-top: 18px; }
 .review-feedback .locality-explain { margin-top: 14px; }
 .review-feedback .geometry { margin-top: 3px; }
@@ -41,11 +19,6 @@
 .review-export { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
 .review-export button { display: inline-flex; align-items: center; gap: 8px; }
 .review-export p:not(:empty) { margin-top: 8px; }
-@media (max-width: 730px) {
-  .review-predictions { grid-template-columns: minmax(0, 1fr); }
-}
 @media (max-width: 500px) {
-  #section-3 .review-table table { font-size: .75rem; }
-  #section-3 .review-table th, #section-3 .review-table td { padding-inline: 4px; }
   .review-ratings { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
